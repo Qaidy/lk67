@@ -47,7 +47,7 @@ class RatingBadge extends StatelessWidget {
             label,
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: isLarge ? 14 : (compact ? 11 : 13),
+              fontSize: isLarge ? 14 : (compact ? 11.5 : 13),
               fontWeight: FontWeight.w700,
               letterSpacing: -0.1,
             ),

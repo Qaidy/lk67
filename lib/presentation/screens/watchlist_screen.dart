@@ -53,139 +53,149 @@ class WatchlistScreen extends StatelessWidget {
           builder: (context, movies) {
             return SafeArea(
               bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Watchlist',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.9,
-                                  height: 1.05,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1280),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'Watchlist',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.9,
+                                      height: 1.05,
+                                    ),
+                                  ),
+                                  SizedBox(height: 5),
+                                  Text(
+                                    'Your personal cinema queue.',
+                                    style: TextStyle(
+                                      color: AppColors.textMuted,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (movies.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.accent.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: AppColors.accent.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                    width: 0.7,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${movies.length}',
+                                  style: const TextStyle(
+                                    color: AppColors.accentBright,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                              SizedBox(height: 5),
-                              Text(
-                                'Your personal cinema queue.',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
-                        if (movies.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.accent.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: AppColors.accent.withValues(alpha: 0.35),
-                                width: 0.7,
-                              ),
-                            ),
-                            child: Text(
-                              '${movies.length}',
-                              style: const TextStyle(
-                                color: AppColors.accentBright,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Expanded(
-                    child: movies.isEmpty
-                        ? EmptyState(
-                            icon: Icons.bookmark_border_rounded,
-                            title: 'Your Watchlist is Empty',
-                            message: 'Save the films you want to watch and they will be waiting for you right here.',
-                            actionLabel: 'Explore movies',
-                            onAction: onExplore,
-                          )
-                        : CustomScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            slivers: [
-                              SliverToBoxAdapter(
-                                child: _Summary(movies: movies),
-                              ),
-                              SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    22,
-                                    20,
-                                    2,
+                      ),
+                      const SizedBox(height: 18),
+                      Expanded(
+                        child: movies.isEmpty
+                            ? EmptyState(
+                                icon: Icons.bookmark_border_rounded,
+                                title: 'Your Watchlist is Empty',
+                                message: 'Save the films you want to watch and they will be waiting for you right here.',
+                                actionLabel: 'Explore movies',
+                                onAction: onExplore,
+                              )
+                            : CustomScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                slivers: [
+                                  SliverToBoxAdapter(
+                                    child: _Summary(movies: movies),
                                   ),
-                                  child: Row(
-                                    children: const [
-                                      Text(
-                                        'SAVED TITLES',
-                                        style: TextStyle(
-                                          color: AppColors.textMuted,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.4,
+                                    SliverToBoxAdapter(
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          AppSpacing.xl,
+                                          22,
+                                          AppSpacing.xl,
+                                          2,
+                                        ),
+                                        child: Row(
+                                          children: const [
+                                            Text(
+                                              'SAVED TITLES',
+                                              style: TextStyle(
+                                                color: AppColors.textMuted,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 1.2,
+                                              ),
+                                            ),
+                                            Spacer(),
+                                            Text(
+                                              'Tap ✕ to remove',
+                                              style: TextStyle(
+                                                color: AppColors.textSubtle,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      Spacer(),
-                                      Text(
-                                        'Tap ✕ to remove',
-                                        style: TextStyle(
-                                          color: AppColors.textDisabled,
-                                          fontSize: 10.5,
-                                        ),
+                                    ),
+                                    MovieGridSliver(
+                                      movies: movies,
+                                      onTap: (m) => _openMovie(context, m),
+                                      padding: const EdgeInsets.fromLTRB(
+                                        AppSpacing.xl,
+                                        AppSpacing.md,
+                                        AppSpacing.xl,
+                                        AppSpacing.xl,
                                       ),
-                                    ],
+                                      badgeBuilder: (m) => GlassIconButton(
+                                        icon: Icons.close_rounded,
+                                        tooltip: 'Remove from watchlist',
+                                        semanticLabel:
+                                            'Remove ${m.title} from watchlist',
+                                        size: 32,
+                                        iconSize: 16,
+                                        background: AppColors.background
+                                            .withValues(alpha: 0.78),
+                                        onPressed: () => _remove(context, m),
+                                      ),
+                                    ),
+                                  const SliverToBoxAdapter(
+                                    child: SizedBox(height: 112),
                                   ),
-                                ),
+                                ],
                               ),
-                              MovieGridSliver(
-                                movies: movies,
-                                onTap: (m) => _openMovie(context, m),
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  12,
-                                  20,
-                                  20,
-                                ),
-                                badgeBuilder: (m) => GlassIconButton(
-                                  icon: Icons.close_rounded,
-                                  tooltip: 'Remove',
-                                  size: 26,
-                                  iconSize: 14,
-                                  background: AppColors.background.withValues(
-                                    alpha: 0.7,
-                                  ),
-                                  onPressed: () => _remove(context, m),
-                                ),
-                              ),
-                              const SliverToBoxAdapter(
-                                child: SizedBox(height: 112),
-                              ),
-                            ],
-                          ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -263,7 +273,7 @@ class _Summary extends StatelessWidget {
                       : 'Average rating ${avg.toStringAsFixed(1)} · Ready for movie night',
                   style: const TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                   ),
                 ),
               ],

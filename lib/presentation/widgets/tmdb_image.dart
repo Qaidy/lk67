@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 
 class TmdbImage extends StatelessWidget {
   final String imageUrl;
+  final String? fallbackUrl;
   final double? width;
   final double? height;
   final BoxFit fit;
@@ -12,10 +13,12 @@ class TmdbImage extends StatelessWidget {
   final BorderRadius? borderRadius;
   final IconData fallbackIcon;
   final bool showFade;
+  final int? memCacheWidth;
 
   const TmdbImage({
     super.key,
     required this.imageUrl,
+    this.fallbackUrl,
     this.width,
     this.height,
     this.fit = BoxFit.cover,
@@ -23,26 +26,23 @@ class TmdbImage extends StatelessWidget {
     this.borderRadius,
     this.fallbackIcon = Icons.movie_outlined,
     this.showFade = true,
+    this.memCacheWidth,
   });
 
   @override
   Widget build(BuildContext context) {
+    final primary = imageUrl.trim();
+    final fallback = fallbackUrl?.trim() ?? '';
+    final fallbackAvailable = fallback.isNotEmpty && fallback != primary;
+
     Widget child;
-    if (imageUrl.isEmpty) {
+    if (primary.isEmpty && !fallbackAvailable) {
       child = _fallback();
     } else {
-      child = CachedNetworkImage(
-        imageUrl: imageUrl,
-        width: width,
-        height: height,
-        fit: fit,
-        alignment: alignment,
-        fadeInDuration: showFade
-            ? const Duration(milliseconds: 260)
-            : Duration.zero,
-        fadeOutDuration: const Duration(milliseconds: 120),
-        placeholder: (context, url) => _placeholder(),
-        errorWidget: (context, url, error) => _fallback(),
+      child = _networkImage(
+        primary.isEmpty ? fallback : primary,
+        allowFallback: fallbackAvailable && primary.isNotEmpty,
+        fallbackUrl: fallback,
       );
     }
 
@@ -50,6 +50,36 @@ class TmdbImage extends StatelessWidget {
       return ClipRRect(borderRadius: borderRadius!, child: child);
     }
     return child;
+  }
+
+  Widget _networkImage(
+    String url, {
+    required bool allowFallback,
+    required String fallbackUrl,
+  }) {
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: width,
+      height: height,
+      fit: fit,
+      alignment: alignment,
+      memCacheWidth: memCacheWidth,
+      fadeInDuration: showFade
+          ? const Duration(milliseconds: 260)
+          : Duration.zero,
+      fadeOutDuration: const Duration(milliseconds: 120),
+      placeholder: (context, url) => _placeholder(),
+      errorWidget: (context, url, error) {
+        if (allowFallback) {
+          return _networkImage(
+            fallbackUrl,
+            allowFallback: false,
+            fallbackUrl: fallbackUrl,
+          );
+        }
+        return _fallback();
+      },
+    );
   }
 
   Widget _placeholder() {

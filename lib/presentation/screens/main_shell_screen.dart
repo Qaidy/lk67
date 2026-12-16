@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/movie_model.dart';
 import '../blocs/discover/discover_cubit.dart';
+import '../blocs/watchlist/watchlist_cubit.dart';
 import '../widgets/app_nav_bar.dart';
 import 'discover_screen.dart';
 import 'home_screen.dart';
@@ -32,6 +33,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final watchlistCount = context.watch<WatchlistCubit>().state.length;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       extendBody: true,
@@ -47,7 +50,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
           WatchlistScreen(onExplore: () => _select(1)),
         ],
       ),
-      bottomNavigationBar: AppNavBar(index: _index, onChanged: _select),
+      bottomNavigationBar: AppNavBar(
+        index: _index,
+        onChanged: _select,
+        watchlistCount: watchlistCount,
+      ),
     );
   }
 }

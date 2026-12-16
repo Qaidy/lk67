@@ -9,11 +9,11 @@ import 'package:flutter/widgets.dart';
 /// the current frame while the app runs on a headless-ish desktop.
 void registerScreenshotExtension() {
   developer.registerExtension('ext.lk67.screenshot', (method, params) async {
-    final path = (params['path'] as String?) ?? '/tmp/opencode/lk67_app.png';
+    final path = params['path'] ?? '/tmp/opencode/lk67_app.png';
     try {
       final binding = WidgetsBinding.instance;
       final view = binding.renderViews.first;
-      final layer = view.layer;
+      final layer = view.debugLayer;
       if (layer is! OffsetLayer) {
         return developer.ServiceExtensionResponse.error(
           developer.ServiceExtensionResponse.extensionError,

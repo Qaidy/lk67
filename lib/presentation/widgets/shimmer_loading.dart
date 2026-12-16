@@ -39,7 +39,11 @@ class HomeShimmerLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final heroH = (size.height * 0.72).clamp(520.0, 700.0);
+    final isLandscape = size.width > size.height;
+    final topPad = MediaQuery.paddingOf(context).top + 54;
+    final heroH = isLandscape
+        ? (size.height * 0.88).clamp(340.0, 520.0)
+        : (topPad + size.width * 9 / 16 + 225.0).clamp(440.0, 600.0);
 
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
@@ -118,14 +122,10 @@ class HomeShimmerLoading extends StatelessWidget {
 
 /// Sliver version of a poster grid placeholder.
 class MovieGridShimmerSliver extends StatelessWidget {
-  final int crossAxisCount;
-  final double childAspectRatio;
   final EdgeInsets padding;
 
   const MovieGridShimmerSliver({
     super.key,
-    this.crossAxisCount = 2,
-    this.childAspectRatio = 0.54,
     this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 32),
   });
 
@@ -134,9 +134,9 @@ class MovieGridShimmerSliver extends StatelessWidget {
     return SliverPadding(
       padding: padding,
       sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: crossAxisCount,
-          childAspectRatio: childAspectRatio,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 180,
+          childAspectRatio: 0.54,
           crossAxisSpacing: 12,
           mainAxisSpacing: 18,
         ),
@@ -146,7 +146,7 @@ class MovieGridShimmerSliver extends StatelessWidget {
             height: double.infinity,
             radius: 14,
           ),
-          childCount: crossAxisCount * 4,
+          childCount: 12,
         ),
       ),
     );
@@ -212,6 +212,62 @@ class DetailShimmer extends StatelessWidget {
                 SizedBox(height: 14),
                 ShimmerBox(width: double.infinity, height: 120, radius: 16),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PersonDetailShimmer extends StatelessWidget {
+  const PersonDetailShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        children: [
+          ShimmerBox(width: w, height: 220, radius: 0),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+                child: Column(
+                  children: [
+                    Transform.translate(
+                      offset: const Offset(0, -48),
+                      child: const Column(
+                        children: [
+                          ShimmerBox(width: 124, height: 124, radius: 99),
+                          SizedBox(height: 16),
+                          ShimmerBox(width: 190, height: 26, radius: 8),
+                          SizedBox(height: 10),
+                          ShimmerBox(width: 96, height: 24, radius: 99),
+                          SizedBox(height: 12),
+                          ShimmerBox(width: 220, height: 14, radius: 6),
+                        ],
+                      ),
+                    ),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: ShimmerBox(width: 110, height: 18, radius: 6),
+                    ),
+                    const SizedBox(height: 12),
+                    const ShimmerBox(width: double.infinity, height: 14, radius: 6),
+                    const SizedBox(height: 8),
+                    const ShimmerBox(width: double.infinity, height: 14, radius: 6),
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: ShimmerBox(width: 220, height: 14, radius: 6),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

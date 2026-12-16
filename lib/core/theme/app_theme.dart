@@ -11,6 +11,40 @@ import 'package:material_ui/material_ui.dart';
 //  Type     : Host Grotesk, tight tracking, high contrast
 // ─────────────────────────────────────────────────────────────
 
+class AppSpacing {
+  AppSpacing._();
+
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 20;
+  static const double xxl = 28;
+  static const double section = 32;
+  static const double navClearance = 120;
+}
+
+class AppRadii {
+  AppRadii._();
+
+  static const double xs = 6;
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 18;
+  static const double xl = 22;
+  static const double sheet = 28;
+  static const double pill = 99;
+}
+
+class AppSizes {
+  AppSizes._();
+
+  static const double minTouchTarget = 44;
+  static const double primaryControlHeight = 48;
+  static const double maxContentWidth = 1280;
+  static const double navMaxWidth = 560;
+}
+
 class AppColors {
   AppColors._();
 
@@ -24,15 +58,18 @@ class AppColors {
   // Electric blue accent
   static const Color accent = Color(0xFF4D8DFF);
   static const Color accentBright = Color(0xFF7DB2FF);
-  static const Color accentDeep = Color(0xFF2B5CE6);
+  // Accessible fill for white foreground text (WCAG AA >= 4.5:1)
+  static const Color accentFill = Color(0xFF2E60E6);
+  static const Color accentDeep = Color(0xFF224BC7);
   static const Color accentSoft = Color(0xFF16233D);
   static const Color accentDim = Color(0x334D8DFF);
 
-  // Text
+  // Text (all readable tokens >= 4.5:1 on dark surfaces)
   static const Color textPrimary = Color(0xFFF5F8FF);
   static const Color textSecondary = Color(0xFFC3CCE0);
   static const Color textMuted = Color(0xFF98A3BA);
-  static const Color textDisabled = Color(0xFF616C82);
+  static const Color textSubtle = Color(0xFF838FA8);
+  static const Color textDisabled = Color(0xFF6B768E);
 
   // Lines & borders
   static const Color hairline = Color(0xFF1C2233);
@@ -47,11 +84,11 @@ class AppColors {
   static const Color error = Color(0xFFFF6B6B);
   static const Color gold = Color(0xFFFFC24B);
 
-  // Gradients
+  // Gradients (calibrated so white text meets WCAG AA 4.5:1)
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6FA8FF), Color(0xFF3B6DF6)],
+    colors: [Color(0xFF3366EA), Color(0xFF224BC7)],
   );
 
   static const LinearGradient heroScrim = LinearGradient(
@@ -168,7 +205,7 @@ class AppTheme {
         height: 1.6,
       ),
       bodySmall: hg.bodySmall?.copyWith(
-        color: AppColors.textDisabled,
+        color: AppColors.textSubtle,
         height: 1.5,
       ),
       labelLarge: hg.labelLarge?.copyWith(
@@ -190,7 +227,7 @@ class AppTheme {
 
   static ThemeData get darkTheme {
     const scheme = ColorScheme.dark(
-      primary: AppColors.accent,
+      primary: AppColors.accentFill,
       onPrimary: Colors.white,
       secondary: AppColors.accentBright,
       onSecondary: AppColors.background,
@@ -244,7 +281,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceRaised,
-        selectedColor: AppColors.accent,
+        selectedColor: AppColors.accentFill,
         checkmarkColor: Colors.white,
         labelStyle: const TextStyle(
           color: AppColors.textSecondary,
@@ -264,7 +301,7 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.surfaceRaised,
         hintStyle: const TextStyle(
-          color: AppColors.textDisabled,
+          color: AppColors.textSubtle,
           fontWeight: FontWeight.w400,
           fontSize: 14.5,
         ),
@@ -289,12 +326,13 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
+          backgroundColor: AppColors.accentFill,
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.surfaceHighest,
           disabledForegroundColor: AppColors.textDisabled,
+          minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.primaryControlHeight),
           shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 14,
@@ -306,9 +344,10 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
+          minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.minTouchTarget),
           side: const BorderSide(color: AppColors.outline, width: 0.8),
           shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w500,
             fontSize: 14,
@@ -319,6 +358,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.accentBright,
+          minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.minTouchTarget),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 13,

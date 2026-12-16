@@ -63,6 +63,7 @@ class MovieCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(radius),
                       child: TmdbImage(
                         imageUrl: EnvConfig.posterUrl(movie.posterPath),
+                        fallbackUrl: EnvConfig.backdropUrl(movie.backdropPath),
                       ),
                     ),
                   ),
@@ -96,7 +97,7 @@ class MovieCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 8),
             Text(
               movie.title,
               maxLines: maxTitleLines,
@@ -112,11 +113,13 @@ class MovieCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               movie.releaseYear,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textMuted,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
-                letterSpacing: 0.2,
+                letterSpacing: 0.1,
               ),
             ),
           ],

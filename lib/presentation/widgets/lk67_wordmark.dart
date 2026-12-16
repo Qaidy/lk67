@@ -17,6 +17,16 @@ class Lk67Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: color != null
+          ? [color!, color!]
+          : const [Colors.white, Color(0xFF7DB2FF)],
+    );
+    final paint = Paint()
+      ..shader = gradient.createShader(Rect.fromLTWH(0, 0, size * 3.9, size));
+
     return Semantics(
       label: 'LK67',
       header: true,
@@ -25,24 +35,14 @@ class Lk67Wordmark extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (bounds) => LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: color != null
-                    ? [color!, color!]
-                    : const [Colors.white, Color(0xFF7DB2FF)],
-              ).createShader(bounds),
-              child: Text(
-                'LK67',
-                style: TextStyle(
-                  fontSize: size,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: size * 0.15,
-                  height: 1,
-                  color: Colors.white,
-                ),
+            Text(
+              'LK67',
+              style: TextStyle(
+                fontSize: size,
+                fontWeight: FontWeight.w900,
+                letterSpacing: size * 0.15,
+                height: 1,
+                foreground: paint,
               ),
             ),
             if (withPlus)

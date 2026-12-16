@@ -84,197 +84,242 @@ class _SearchScreenState extends State<SearchScreen> {
         decoration: const BoxDecoration(gradient: AppColors.aurora),
         child: SafeArea(
           bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Search',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.9,
-                        height: 1.05,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Movies, actors, directors — all in one place.',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-                child: TextField(
-                  controller: _ctrl,
-                  focusNode: _focus,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: _submit,
-                  onChanged: (v) {
-                    setState(() {});
-                    context.read<SearchBloc>().add(SearchQueryChanged(v));
-                  },
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Search movies, actors, directors…',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 21),
-                    suffixIcon: _ctrl.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Clear search',
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            onPressed: () {
-                              _ctrl.clear();
-                              setState(() {});
-                              context.read<SearchBloc>().add(
-                                const SearchCleared(),
-                              );
-                            },
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: BlocBuilder<SearchBloc, SearchState>(
-                  builder: (context, state) {
-                    if (state.status == SearchStatus.initial) {
-                      return _SearchIdle(
-                        suggestions: _suggestions,
-                        onSuggestion: _submit,
-                      );
-                    }
-                    if (state.status == SearchStatus.loading) {
-                      return CustomScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        slivers: [
-                          MovieGridShimmerSliver(
-                            crossAxisCount: movieGridColumns(
-                              MediaQuery.sizeOf(context).width,
-                            ),
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 132),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1280),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'Search',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.9,
+                            height: 1.05,
                           ),
-                        ],
-                      );
-                    }
-                    if (state.status == SearchStatus.error) {
-                      return EmptyState(
-                        icon: Icons.cloud_off_rounded,
-                        title: 'Search failed',
-                        message: state.errorMessage ?? 'Something went wrong while searching. Give it another go.',
-                        actionLabel: 'Try again',
-                        onAction: () => context.read<SearchBloc>().add(
-                          SearchQueryChanged(state.query),
                         ),
-                      );
-                    }
-                    if (state.movies.isEmpty && state.people.isEmpty) {
-                      return EmptyState(
-                        icon: Icons.search_off_rounded,
-                        title: 'No results',
-                        message:
-                            'Nothing matched “${state.query}”. Try a different title or name.',
-                      );
-                    }
-
-                    return CustomScrollView(
-                      controller: _scroll,
-                      physics: const BouncingScrollPhysics(),
-                      slivers: [
-                        if (state.people.isNotEmpty) ...[
-                          const SliverToBoxAdapter(child: SizedBox(height: 4)),
-                          SliverToBoxAdapter(
-                            child: SectionHeader(
-                              title: 'People',
-                              subtitle: '${state.people.length} matches',
-                            ),
+                        SizedBox(height: 5),
+                        Text(
+                          'Movies, actors, directors — all in one place.',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 13,
                           ),
-                          SliverToBoxAdapter(
-                            child: SizedBox(
-                              height: 138,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  14,
-                                  20,
-                                  0,
-                                ),
-                                physics: const BouncingScrollPhysics(),
-                                itemCount: state.people.take(12).length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(width: 16),
-                                itemBuilder: (_, i) {
-                                  final person = state.people[i];
-                                  return _PersonTile(
-                                    person: person,
-                                    onTap: () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => PersonDetailScreen(
-                                          personId: person.id,
-                                          initialName: person.name,
-                                          initialProfilePath:
-                                              person.profilePath,
-                                        ),
-                                      ),
-                                    ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+                    child: TextField(
+                      controller: _ctrl,
+                      focusNode: _focus,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: _submit,
+                      onChanged: (v) {
+                        setState(() {});
+                        context.read<SearchBloc>().add(SearchQueryChanged(v));
+                      },
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Search movies, actors, directors…',
+                        prefixIcon: const Icon(Icons.search_rounded, size: 21),
+                        suffixIcon: _ctrl.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () {
+                                  _ctrl.clear();
+                                  setState(() {});
+                                  context.read<SearchBloc>().add(
+                                    const SearchCleared(),
                                   );
                                 },
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: BlocBuilder<SearchBloc, SearchState>(
+                      builder: (context, state) {
+                        if (state.status == SearchStatus.initial) {
+                          return _SearchIdle(
+                            suggestions: _suggestions,
+                            onSuggestion: _submit,
+                          );
+                        }
+                        if (state.status == SearchStatus.loading) {
+                          return CustomScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            slivers: [
+                              MovieGridShimmerSliver(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  8,
+                                  20,
+                                  132,
+                                ),
                               ),
+                            ],
+                          );
+                        }
+                        if (state.status == SearchStatus.error) {
+                          return EmptyState(
+                            icon: Icons.cloud_off_rounded,
+                            title: 'Search failed',
+                            message: state.errorMessage ?? 'Something went wrong while searching. Give it another go.',
+                            actionLabel: 'Try again',
+                            onAction: () => context.read<SearchBloc>().add(
+                              SearchQueryChanged(state.query),
                             ),
-                          ),
-                        ],
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 24),
-                            child: SectionHeader(
-                              title: 'Movies',
-                              subtitle: state.status == SearchStatus.loadingMore
-                                  ? 'Loading more…'
-                                  : '${state.movies.length} titles',
-                            ),
-                          ),
-                        ),
-                        MovieGridSliver(
-                          movies: state.movies,
-                          onTap: _openMovie,
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                        ),
-                        if (state.status == SearchStatus.loadingMore)
-                          const SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.only(bottom: 24),
-                              child: Center(
+                          );
+                        }
+                        if (state.movies.isEmpty && state.people.isEmpty) {
+                          return EmptyState(
+                            icon: Icons.search_off_rounded,
+                            title: 'No results',
+                            message:
+                                'Nothing matched “${state.query}”. Try a different title or name.',
+                          );
+                        }
+
+                        return CustomScrollView(
+                          controller: _scroll,
+                          physics: const BouncingScrollPhysics(),
+                          slivers: [
+                            if (state.people.isNotEmpty) ...[
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 4),
+                              ),
+                              SliverToBoxAdapter(
+                                child: SectionHeader(
+                                  title: 'People',
+                                  subtitle: '${state.people.length} matches',
+                                ),
+                              ),
+                              SliverToBoxAdapter(
                                 child: SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                                  height:
+                                      106 +
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(34),
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      14,
+                                      20,
+                                      0,
+                                    ),
+                                    physics: const BouncingScrollPhysics(),
+                                    itemCount: state.people.take(12).length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(width: 16),
+                                    itemBuilder: (_, i) {
+                                      final person = state.people[i];
+                                      return _PersonTile(
+                                        person: person,
+                                        onTap: () => Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => PersonDetailScreen(
+                                              personId: person.id,
+                                              initialName: person.name,
+                                              initialProfilePath:
+                                                  person.profilePath,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
+                            ],
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 24),
+                                child: SectionHeader(
+                                  title: 'Movies',
+                                  subtitle:
+                                      state.status == SearchStatus.loadingMore
+                                      ? 'Loading more…'
+                                      : '${state.movies.length} titles',
+                                ),
+                              ),
                             ),
-                          ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 120)),
-                      ],
-                    );
-                  },
-                ),
+                            MovieGridSliver(
+                              movies: state.movies,
+                              onTap: _openMovie,
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                16,
+                                20,
+                                16,
+                              ),
+                            ),
+                            if (state.status == SearchStatus.loadingMore)
+                              const SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.only(bottom: 24),
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else if (state.errorMessage != null)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    4,
+                                    20,
+                                    20,
+                                  ),
+                                  child: Center(
+                                    child: TextButton.icon(
+                                      onPressed: () => context
+                                          .read<SearchBloc>()
+                                          .add(const SearchLoadMoreMovies()),
+                                      icon: const Icon(
+                                        Icons.refresh_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const Text(
+                                        'Could not load more. Tap to retry',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 120),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -324,18 +369,18 @@ class _PersonTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 1),
+            const SizedBox(height: 2),
             Text(
               person.knownForDepartment,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
             ),
           ],
         ),
@@ -428,9 +473,9 @@ class _SearchIdle extends StatelessWidget {
             'TRENDING SEARCHES',
             style: TextStyle(
               color: AppColors.textMuted,
-              fontSize: 10.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
+              letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 12),
@@ -439,40 +484,47 @@ class _SearchIdle extends StatelessWidget {
             runSpacing: 8,
             children: suggestions
                 .map(
-                  (term) => Pressable(
-                    onTap: () => onSuggestion(term),
-                    pressedScale: 0.95,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceRaised,
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                          color: AppColors.hairline,
-                          width: 0.7,
+                  (term) => Semantics(
+                    button: true,
+                    label: 'Search $term',
+                    child: Pressable(
+                      onTap: () => onSuggestion(term),
+                      pressedScale: 0.95,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: AppSizes.minTouchTarget,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.north_west_rounded,
-                            size: 13,
-                            color: AppColors.textMuted,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceRaised,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                          border: Border.all(
+                            color: AppColors.hairline,
+                            width: 0.7,
                           ),
-                          const SizedBox(width: 7),
-                          Text(
-                            term,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.north_west_rounded,
+                              size: 14,
+                              color: AppColors.textMuted,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 7),
+                            Text(
+                              term,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

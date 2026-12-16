@@ -64,7 +64,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       builder: (_) => const _FilterSheet(),
-    );
+    ).then((_) {
+      // Applying a filter replaces the result set; don't leave the user
+      // stranded halfway down the previous one.
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(0);
+    });
+  }
+
+  void _resetScroll() {
+    if (!_scroll.hasClients) return;
+    _scroll.jumpTo(0);
   }
 
   @override
@@ -77,117 +87,191 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           builder: (context, state) {
             return SafeArea(
               bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Discover',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.9,
-                                  height: 1.05,
-                                ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1280),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'Discover',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.9,
+                                      height: 1.05,
+                                    ),
+                                  ),
+                                  SizedBox(height: 5),
+                                  Text(
+                                    'Find your next obsession.',
+                                    style: TextStyle(
+                                      color: AppColors.textMuted,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              SizedBox(height: 5),
-                              Text(
-                                'Find your next obsession.',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        GlassIconButton(
-                          icon: Icons.tune_rounded,
-                          tooltip: 'Filters',
-                          onPressed: _showFilters,
-                          size: 42,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  if (state.genres.isNotEmpty)
-                    SizedBox(
-                      height: 38,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: state.genres.length + 1,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (ctx, i) {
-                          if (i == 0) {
-                            return _GenreChip(
-                              label: 'All',
-                              selected: state.selectedGenreId == null,
-                              onTap: () => ctx
-                                  .read<DiscoverCubit>()
-                                  .applyFilters(clearGenre: true),
-                            );
-                          }
-                          final genre = state.genres[i - 1];
-                          return _GenreChip(
-                            label: genre.name,
-                            selected: state.selectedGenreId == genre.id,
-                            onTap: () => ctx.read<DiscoverCubit>().applyFilters(
-                              genreId: genre.id,
                             ),
-                          );
-                        },
+                            GlassIconButton(
+                              icon: Icons.tune_rounded,
+                              tooltip: 'Filters',
+                              semanticLabel:
+                                  state.selectedYear != null ||
+                                      state.sortBy != 'popularity.desc'
+                                  ? 'Filters (active)'
+                                  : 'Filters',
+                              active:
+                                  state.selectedYear != null ||
+                                  state.sortBy != 'popularity.desc',
+                              onPressed: _showFilters,
+                              size: AppSizes.minTouchTarget,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
-                      children: [
-                        Text(
-                          state.status == DiscoverStatus.loading
-                              ? 'Loading titles…'
-                              : '${state.movies.length} titles',
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                      const SizedBox(height: 18),
+                      if (state.genres.isNotEmpty)
+                        SizedBox(
+                          height: AppSizes.minTouchTarget,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: state.genres.length + 1,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (ctx, i) {
+                              if (i == 0) {
+                                return _GenreChip(
+                                  label: 'All',
+                                  selected: state.selectedGenreId == null,
+                                  onTap: () {
+                                    _resetScroll();
+                                    ctx.read<DiscoverCubit>().applyFilters(
+                                      clearGenre: true,
+                                    );
+                                  },
+                                );
+                              }
+                              final genre = state.genres[i - 1];
+                              return _GenreChip(
+                                label: genre.name,
+                                selected: state.selectedGenreId == genre.id,
+                                onTap: () {
+                                  _resetScroll();
+                                  ctx.read<DiscoverCubit>().applyFilters(
+                                    genreId: genre.id,
+                                  );
+                                },
+                              );
+                            },
                           ),
                         ),
-                        const Spacer(),
-                        Text(
-                          sortOptions[state.sortBy] ?? 'Most Popular',
-                          style: const TextStyle(
-                            color: AppColors.accentBright,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      const SizedBox(height: 18),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Row(
+                          children: [
+                            Text(
+                              state.status == DiscoverStatus.loading
+                                  ? 'Loading titles…'
+                                  : '${state.movies.length} titles',
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (state.selectedYear != null) ...[
+                              Semantics(
+                                button: true,
+                                label: 'Clear year ${state.selectedYear} filter',
+                                child: Pressable(
+                                  onTap: () {
+                                    _resetScroll();
+                                    context.read<DiscoverCubit>().applyFilters(
+                                      clearYear: true,
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accent.withValues(
+                                        alpha: 0.16,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.pill,
+                                      ),
+                                      border: Border.all(
+                                        color: AppColors.accent.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '${state.selectedYear}',
+                                          style: const TextStyle(
+                                            color: AppColors.accentBright,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.close_rounded,
+                                          size: 13,
+                                          color: AppColors.accentBright,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Text(
+                              sortOptions[state.sortBy] ?? 'Most Popular',
+                              style: const TextStyle(
+                                color: AppColors.accentBright,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: RefreshIndicator(
+                          color: AppColors.accent,
+                          backgroundColor: AppColors.surfaceRaised,
+                          onRefresh: () =>
+                              context.read<DiscoverCubit>().initialize(),
+                          child: _buildBody(context, state),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: RefreshIndicator(
-                      color: AppColors.accent,
-                      backgroundColor: AppColors.surfaceRaised,
-                      onRefresh: () =>
-                          context.read<DiscoverCubit>().initialize(),
-                      child: _buildBody(context, state),
-                    ),
-                  ),
-                ],
+                ),
               ),
             );
           },
@@ -202,7 +286,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         physics: const BouncingScrollPhysics(),
         slivers: [
           MovieGridShimmerSliver(
-            crossAxisCount: movieGridColumns(MediaQuery.sizeOf(context).width),
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 132),
           ),
         ],
@@ -266,6 +349,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 ),
               ),
             ),
+          )
+        else if (state.errorMessage != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Center(
+                child: TextButton.icon(
+                  onPressed: () => context.read<DiscoverCubit>().loadMore(),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Could not load more. Tap to retry'),
+                ),
+              ),
+            ),
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 112)),
       ],
@@ -286,38 +382,43 @@ class _GenreChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      pressedScale: 0.95,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: selected ? AppColors.accentGradient : null,
-          color: selected ? null : AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: selected ? Colors.transparent : AppColors.hairline,
-            width: 0.7,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Pressable(
+        onTap: onTap,
+        pressedScale: 0.95,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.accentGradient : null,
+            color: selected ? null : AppColors.surfaceRaised,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: Border.all(
+              color: selected ? Colors.transparent : AppColors.hairline,
+              width: 0.7,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.accentFill.withValues(alpha: 0.28),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : null,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.accent.withValues(alpha: 0.28),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : AppColors.textSecondary,
-            fontSize: 12.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.textSecondary,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
       ),
@@ -378,12 +479,9 @@ class _FilterSheet extends StatelessWidget {
                 return _SheetChip(
                   label: entry.value,
                   selected: selected,
-                  onTap: () {
-                    context.read<DiscoverCubit>().applyFilters(
-                      sortBy: entry.key,
-                    );
-                    Navigator.of(context).pop();
-                  },
+                  onTap: () => context.read<DiscoverCubit>().applyFilters(
+                    sortBy: entry.key,
+                  ),
                 );
               }).toList(),
             ),
@@ -406,6 +504,14 @@ class _FilterSheet extends StatelessWidget {
                 );
               }).toList(),
             ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Done'),
+              ),
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -424,9 +530,9 @@ class _SheetLabel extends StatelessWidget {
       text,
       style: const TextStyle(
         color: AppColors.textMuted,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w700,
-        letterSpacing: 1.0,
+        letterSpacing: 0.9,
       ),
     );
   }
@@ -445,26 +551,34 @@ class _SheetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      pressedScale: 0.95,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accent : AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: selected ? AppColors.accent : AppColors.hairline,
-            width: 0.7,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Pressable(
+        onTap: onTap,
+        pressedScale: 0.95,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(
+            minHeight: AppSizes.minTouchTarget,
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : AppColors.textSecondary,
-            fontSize: 12.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.accentFill : AppColors.surfaceRaised,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: Border.all(
+              color: selected ? AppColors.accentFill : AppColors.hairline,
+              width: 0.7,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.textSecondary,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
       ),

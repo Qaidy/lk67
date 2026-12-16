@@ -1,28 +1,33 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/movie_model.dart';
 import 'movie_card.dart';
 
-/// Responsive column count for poster grids.
-int movieGridColumns(double width, {double horizontalPadding = 40}) {
-  final usable = width - horizontalPadding;
-  return (usable / 168).floor().clamp(2, 6);
-}
-
+/// Computes a grid delegate whose [mainAxisExtent] adapts to both the
+/// available width and the user's [TextScaler], preventing bottom overflow.
 SliverGridDelegate movieGridDelegate(
-  double width, {
-  double horizontalPadding = 40,
-  double crossAxisSpacing = 12,
-  double mainAxisSpacing = 18,
+  BuildContext context, {
+  required double crossAxisExtent,
 }) {
+  const maxExtent = 180.0;
+  const crossSpacing = 12.0;
+  final columns = math.max(
+    1,
+    (crossAxisExtent / (maxExtent + crossSpacing)).ceil(),
+  );
+  final tileWidth =
+      (crossAxisExtent - crossSpacing * (columns - 1)) / columns;
+  final posterHeight = tileWidth * 1.5;
+  final textScaler = MediaQuery.textScalerOf(context);
+  final metaHeight = textScaler.scale(42) + 16;
+
   return SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: movieGridColumns(
-      width,
-      horizontalPadding: horizontalPadding,
-    ),
-    childAspectRatio: 0.54,
-    crossAxisSpacing: crossAxisSpacing,
-    mainAxisSpacing: mainAxisSpacing,
+    crossAxisCount: columns,
+    crossAxisSpacing: crossSpacing,
+    mainAxisSpacing: 18,
+    mainAxisExtent: posterHeight + metaHeight,
   );
 }
 
@@ -43,20 +48,26 @@ class MovieGridSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
     return SliverPadding(
       padding: padding,
-      sliver: SliverGrid(
-        gridDelegate: movieGridDelegate(width),
-        delegate: SliverChildBuilderDelegate((_, index) {
-          final movie = movies[index];
-          return MovieCard(
-            movie: movie,
-            width: double.infinity,
-            onTap: () => onTap(movie),
-            badge: badgeBuilder?.call(movie),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          return SliverGrid(
+            gridDelegate: movieGridDelegate(
+              context,
+              crossAxisExtent: constraints.crossAxisExtent,
+            ),
+            delegate: SliverChildBuilderDelegate((_, index) {
+              final movie = movies[index];
+              return MovieCard(
+                movie: movie,
+                width: double.infinity,
+                onTap: () => onTap(movie),
+                badge: badgeBuilder?.call(movie),
+              );
+            }, childCount: movies.length),
           );
-        }, childCount: movies.length),
+        },
       ),
     );
   }
@@ -79,20 +90,28 @@ class MovieGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: padding,
-      gridDelegate: movieGridDelegate(width),
-      itemCount: movies.length,
-      itemBuilder: (_, index) {
-        final movie = movies[index];
-        return MovieCard(
-          movie: movie,
-          width: double.infinity,
-          onTap: () => onTap(movie),
-          badge: badgeBuilder?.call(movie),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth =
+            constraints.maxWidth - padding.left - padding.right;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: padding,
+          gridDelegate: movieGridDelegate(
+            context,
+            crossAxisExtent: math.max(120, contentWidth),
+          ),
+          itemCount: movies.length,
+          itemBuilder: (_, index) {
+            final movie = movies[index];
+            return MovieCard(
+              movie: movie,
+              width: double.infinity,
+              onTap: () => onTap(movie),
+              badge: badgeBuilder?.call(movie),
+            );
+          },
         );
       },
     );

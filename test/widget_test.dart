@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:lk67/data/models/movie_model.dart';
@@ -75,5 +76,30 @@ void main() {
     await tester.tap(find.byTooltip('Watchlist'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Your Watchlist is Empty'), findsOneWidget);
+  });
+
+  testWidgets('Watchlist toggle shows feedback SnackBar and handles large text scale', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
+        child: Lk67App(repository: _FakeTmdbRepository()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Toggle watchlist from Home hero shows confirmation SnackBar.
+    await tester.tap(find.byTooltip('Save to watchlist'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Saved “LK67 Premiere” to Watchlist'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    // Switch to Discover tab and verify grid renders without overflow under 1.4x scale.
+    await tester.tap(find.byTooltip('Discover'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1 titles'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

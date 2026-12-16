@@ -54,17 +54,34 @@ class _ExpandableTextState extends State<ExpandableText> {
               ),
             ),
             if (overflows) ...[
-              const SizedBox(height: 6),
-              GestureDetector(
-                onTap: () => setState(() => _expanded = !_expanded),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    _expanded ? 'Show less' : 'Read more',
-                    style: const TextStyle(
-                      color: AppColors.accentBright,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(height: AppSpacing.xs),
+              Semantics(
+                button: true,
+                label: _expanded ? 'Show less text' : 'Read more text',
+                child: InkWell(
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  borderRadius: BorderRadius.circular(AppRadii.xs),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppSizes.minTouchTarget,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 1,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sm,
+                          horizontal: AppSpacing.xs,
+                        ),
+                        child: Text(
+                          _expanded ? 'Show less' : 'Read more',
+                          style: const TextStyle(
+                            color: AppColors.accentBright,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

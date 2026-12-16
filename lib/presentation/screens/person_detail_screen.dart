@@ -13,6 +13,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/expandable_text.dart';
 import '../widgets/glass_icon_button.dart';
 import '../widgets/movie_grid.dart';
+import '../widgets/section_header.dart';
 import '../widgets/shimmer_loading.dart';
 import '../widgets/tmdb_image.dart';
 import 'movie_detail_screen.dart';
@@ -42,7 +43,7 @@ class PersonDetailScreen extends StatelessWidget {
             if (state.status == PersonDetailStatus.loading) {
               return Stack(
                 children: [
-                  const DetailShimmer(),
+                  const PersonDetailShimmer(),
                   Positioned(
                     top: 8,
                     left: 12,
@@ -172,95 +173,128 @@ class PersonDetailScreen extends StatelessWidget {
                   ),
                 ),
 
-                // ── Identity block (overlaps header) ─────────────────
+                // ── Identity block (overlaps header cleanly) ─────────
                 SliverToBoxAdapter(
-                  child: Transform.translate(
-                    offset: const Offset(0, -54),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 124,
-                          height: 124,
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: AppColors.accentGradient,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.accent.withValues(alpha: 0.30),
-                                blurRadius: 26,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
-                          ),
-                          child: TmdbImage(
-                            imageUrl: EnvConfig.profileUrl(person.profilePath),
-                            borderRadius: BorderRadius.circular(99),
-                            fallbackIcon: Icons.person_rounded,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(
-                            person.name,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 27,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.8,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                        if (person.knownForDepartment.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.accent.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: AppColors.accent.withValues(alpha: 0.35),
-                                width: 0.7,
-                              ),
-                            ),
-                            child: Text(
-                              person.knownForDepartment,
-                              style: const TextStyle(
-                                color: AppColors.accentBright,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (person.birthday?.isNotEmpty == true ||
-                            person.placeOfBirth?.isNotEmpty == true) ...[
-                          const SizedBox(height: 12),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppSizes.maxContentWidth,
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.topCenter,
+                        children: [
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 28),
-                            child: Text(
-                              [
-                                if (person.birthday?.isNotEmpty == true)
-                                  'Born ${person.birthday}',
-                                if (person.placeOfBirth?.isNotEmpty == true)
-                                  person.placeOfBirth!,
-                              ].join('  ·  '),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12,
-                                height: 1.5,
+                            padding: const EdgeInsets.only(top: 78),
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                  ),
+                                  child: Text(
+                                    person.name,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 27,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.8,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                                if (person.knownForDepartment.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accent.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.pill,
+                                      ),
+                                      border: Border.all(
+                                        color: AppColors.accent.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      person.knownForDepartment,
+                                      style: const TextStyle(
+                                        color: AppColors.accentBright,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (person.birthday?.isNotEmpty == true ||
+                                    person.placeOfBirth?.isNotEmpty ==
+                                        true) ...[
+                                  const SizedBox(height: 12),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 28,
+                                    ),
+                                    child: Text(
+                                      [
+                                        if (person.birthday?.isNotEmpty == true)
+                                          'Born ${person.birthday}',
+                                        if (person.placeOfBirth?.isNotEmpty ==
+                                            true)
+                                          person.placeOfBirth!,
+                                      ].join('  ·  '),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: AppColors.textMuted,
+                                        fontSize: 12.5,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Positioned(
+                            top: -62,
+                            child: Container(
+                              width: 124,
+                              height: 124,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppColors.accentGradient,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.accent.withValues(
+                                      alpha: 0.30,
+                                    ),
+                                    blurRadius: 26,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: TmdbImage(
+                                imageUrl: EnvConfig.profileUrl(
+                                  person.profilePath,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.pill,
+                                ),
+                                fallbackIcon: Icons.person_rounded,
                               ),
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -268,15 +302,28 @@ class PersonDetailScreen extends StatelessWidget {
                 // ── Biography ─────────────────────────────────────────
                 if (person.biography.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _Heading('Biography'),
-                          const SizedBox(height: 12),
-                          ExpandableText(text: person.biography, maxLines: 7),
-                        ],
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppSizes.maxContentWidth,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SectionHeader(
+                                title: 'Biography',
+                                padding: EdgeInsets.zero,
+                              ),
+                              const SizedBox(height: 12),
+                              ExpandableText(
+                                text: person.biography,
+                                maxLines: 7,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -284,37 +331,51 @@ class PersonDetailScreen extends StatelessWidget {
                 // ── Known for ─────────────────────────────────────────
                 if (person.movieCredits.isNotEmpty) ...[
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 30, 20, 2),
-                      child: Row(
-                        children: [
-                          const _Heading('Known For'),
-                          const Spacer(),
-                          Text(
-                            '${person.movieCredits.length} titles',
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppSizes.maxContentWidth,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 30, 20, 2),
+                          child: SectionHeader(
+                            title: 'Known For',
+                            padding: EdgeInsets.zero,
+                            trailing: Text(
+                              '${person.movieCredits.length} titles',
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  MovieGridSliver(
-                    movies: person.movieCredits.take(18).toList(),
-                    onTap: (Movie m) => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => MovieDetailScreen(
-                          movieId: m.id,
-                          initialTitle: m.title,
-                          initialPosterPath: m.posterPath,
-                          initialBackdropPath: m.backdropPath,
                         ),
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppSizes.maxContentWidth,
+                        ),
+                        child: MovieGrid(
+                          movies: person.movieCredits.take(18).toList(),
+                          onTap: (Movie m) => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => MovieDetailScreen(
+                                movieId: m.id,
+                                initialTitle: m.title,
+                                initialPosterPath: m.posterPath,
+                                initialBackdropPath: m.backdropPath,
+                              ),
+                            ),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
 
@@ -324,38 +385,6 @@ class PersonDetailScreen extends StatelessWidget {
           },
         ),
       ),
-    );
-  }
-}
-
-class _Heading extends StatelessWidget {
-  final String title;
-  const _Heading(this.title);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 3,
-          height: 15,
-          decoration: BoxDecoration(
-            gradient: AppColors.accentGradient,
-            borderRadius: BorderRadius.circular(99),
-          ),
-        ),
-        const SizedBox(width: 9),
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
-        ),
-      ],
     );
   }
 }

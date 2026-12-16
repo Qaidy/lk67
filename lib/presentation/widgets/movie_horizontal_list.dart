@@ -26,8 +26,10 @@ class MovieHorizontalList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (movies.isEmpty) return const SizedBox.shrink();
 
-    // Poster height (2:3) + title + year + gaps.
-    final railHeight = cardWidth * 1.5 + 52;
+    // Scale the metadata block height with user font scaling to avoid overflow.
+    final textScaler = MediaQuery.textScalerOf(context);
+    final metaHeight = textScaler.scale(42) + 16;
+    final railHeight = cardWidth * 1.5 + metaHeight;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
