@@ -1,4 +1,6 @@
 {
+  "installCommand": "if [ -d flutter ]; then git -C flutter pull --ff-only; else git clone https://github.com/flutter/flutter.git -b stable --depth 1; fi && flutter/bin/flutter config --enable-web --no-analytics",
+  "buildCommand": "printf 'TMDB_READ_ACCESS_TOKEN=%s\\nTMDB_API_KEY=%s\\n' \"$TMDB_READ_ACCESS_TOKEN\" \"$TMDB_API_KEY\" > .env && flutter/bin/flutter pub get && flutter/bin/flutter build web --release",
   "outputDirectory": "build/web",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
