@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/movie_model.dart';
 import '../blocs/watchlist/watchlist_cubit.dart';
 
-/// Toggles [movie] in [WatchlistCubit] and shows a consistent floating SnackBar
-/// with an Undo action.
+/// Toggles [movie] in [WatchlistCubit] and shows a consistent SnackBar with an
+/// Undo action.
 void toggleWatchlistWithFeedback(BuildContext context, Movie movie) {
   final cubit = context.read<WatchlistCubit>();
   final wasSaved = cubit.isSaved(movie.id);
@@ -19,8 +19,8 @@ void toggleWatchlistWithFeedback(BuildContext context, Movie movie) {
     SnackBar(
       content: Text(
         wasSaved
-            ? 'Removed “${movie.title}” from Watchlist'
-            : 'Saved “${movie.title}” to Watchlist',
+            ? 'Removed “${movie.title}” from your watchlist'
+            : 'Saved “${movie.title}” to your watchlist',
       ),
       action: SnackBarAction(
         label: 'Undo',

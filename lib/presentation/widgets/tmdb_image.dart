@@ -65,9 +65,9 @@ class TmdbImage extends StatelessWidget {
       alignment: alignment,
       memCacheWidth: memCacheWidth,
       fadeInDuration: showFade
-          ? const Duration(milliseconds: 260)
+          ? const Duration(milliseconds: 200)
           : Duration.zero,
-      fadeOutDuration: const Duration(milliseconds: 120),
+      fadeOutDuration: const Duration(milliseconds: 100),
       placeholder: (context, url) => _placeholder(),
       errorWidget: (context, url, error) {
         if (allowFallback) {
@@ -83,32 +83,16 @@ class TmdbImage extends StatelessWidget {
   }
 
   Widget _placeholder() {
-    return Container(
-      width: width,
-      height: height,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.surfaceRaised, AppColors.surfaceHighest],
-        ),
-      ),
-    );
+    return Container(width: width, height: height, color: AppColors.surfaceRaised);
   }
 
   Widget _fallback() {
     return Container(
       width: width,
       height: height,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.surfaceRaised, AppColors.surfaceHighest],
-        ),
-      ),
+      color: AppColors.surfaceRaised,
       child: Center(
-        child: Icon(fallbackIcon, color: AppColors.textDisabled, size: 26),
+        child: Icon(fallbackIcon, color: AppColors.textDisabled, size: 24),
       ),
     );
   }

@@ -2,6 +2,8 @@
 
 LK67 is a dark, cinematic Flutter app for discovering movies and actors powered by [The Movie Database (TMDB)](https://www.themoviedb.org/). Browse popular releases, search the TMDB catalog, explore detailed movie pages, and maintain an in-app watchlist.
 
+The interface ships dark-only on purpose: poster and still artwork is the brightest content on every screen, and the near-black canvas from `DESIGN.md` keeps that artwork legible while one electric-blue gradient marks the primary action. Inter runs across every tier because `DESIGN.md` specifies a single variable sans for display, body, and controls.
+
 ## Features
 
 - Home feed with trending movies, now-playing releases, popular titles, top-rated movies, and upcoming releases
@@ -14,7 +16,7 @@ LK67 is a dark, cinematic Flutter app for discovering movies and actors powered 
 - Regional watch-provider information
 - Personal watchlist with save, remove, and undo actions
 - Responsive layouts for mobile, tablet, web, and desktop
-- Dark Material UI theme with glass-style components and loading skeletons
+- Dark streaming-catalogue theme following `DESIGN.md`: near-black `#0f1014` canvas, Inter across every tier, one electric-blue CTA gradient, 8px cards and 6px controls, flat tonal surfaces, and loading skeletons
 
 ## Tech Stack
 
@@ -44,7 +46,8 @@ lib/
     ├── screens/      # Home, discover, search, detail, and watchlist screens
     └── widgets/      # Reusable UI components
 test/
-└── widget_test.dart
+├── widget_test.dart   # Home, navigation, watchlist, large text scale
+└── ui_flow_test.dart  # Discover filters, search, detail, watchlist flows
 ```
 
 ## Prerequisites
@@ -102,7 +105,7 @@ Run the complete Flutter test suite:
 flutter test
 ```
 
-The included widget test verifies the initial home screen and bottom navigation behavior.
+The test suite covers the initial home screen, bottom navigation, watchlist save and undo feedback, and a full discover, search, detail, and watchlist flow at desktop and mobile widths.
 
 ## Build
 

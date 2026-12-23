@@ -6,9 +6,10 @@ import '../../data/models/movie_model.dart';
 import '../blocs/discover/discover_cubit.dart';
 import '../blocs/discover/discover_state.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/glass_icon_button.dart';
+import '../widgets/icon_action.dart';
 import '../widgets/movie_grid.dart';
 import '../widgets/pressable.dart';
+import '../widgets/primary_action.dart';
 import '../widgets/shimmer_loading.dart';
 import 'movie_detail_screen.dart';
 
@@ -23,10 +24,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   final ScrollController _scroll = ScrollController();
 
   static const sortOptions = <String, String>{
-    'popularity.desc': 'Most Popular',
-    'vote_average.desc': 'Highest Rated',
-    'primary_release_date.desc': 'Newest First',
-    'revenue.desc': 'Box Office',
+    'popularity.desc': 'Most popular',
+    'vote_average.desc': 'Highest rated',
+    'primary_release_date.desc': 'Newest first',
+    'revenue.desc': 'Box office',
   };
 
   @override
@@ -81,196 +82,176 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.aurora),
+      body: SafeArea(
+        bottom: false,
         child: BlocBuilder<DiscoverCubit, DiscoverState>(
           builder: (context, state) {
-            return SafeArea(
-              bottom: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1280),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
-                                  Text(
-                                    'Discover',
-                                    style: TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 30,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.9,
-                                      height: 1.05,
-                                    ),
-                                  ),
-                                  SizedBox(height: 5),
-                                  Text(
-                                    'Find your next obsession.',
-                                    style: TextStyle(
-                                      color: AppColors.textMuted,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
+            final wide = MediaQuery.sizeOf(context).width >= 1200;
+            final gutter = wide ? AppSpacing.gutterWide : AppSpacing.gutter;
+            final hasActiveFilters =
+                state.selectedYear != null || state.sortBy != 'popularity.desc';
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSizes.maxContentWidth,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Discover', style: AppType.h1),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Filter the TMDB catalogue by genre, year and order.',
+                                  style: AppType.bodySmall,
+                                ),
+                              ],
                             ),
-                            GlassIconButton(
-                              icon: Icons.tune_rounded,
-                              tooltip: 'Filters',
-                              semanticLabel:
-                                  state.selectedYear != null ||
-                                      state.sortBy != 'popularity.desc'
-                                  ? 'Filters (active)'
-                                  : 'Filters',
-                              active:
-                                  state.selectedYear != null ||
-                                  state.sortBy != 'popularity.desc',
-                              onPressed: _showFilters,
-                              size: AppSizes.minTouchTarget,
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 12),
+                          IconAction(
+                            icon: Icons.tune_rounded,
+                            tooltip: 'Filters',
+                            semanticLabel: hasActiveFilters
+                                ? 'Filters (active)'
+                                : 'Filters',
+                            active: hasActiveFilters,
+                            onPressed: _showFilters,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 18),
-                      if (state.genres.isNotEmpty)
-                        SizedBox(
-                          height: AppSizes.minTouchTarget,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            physics: const BouncingScrollPhysics(),
-                            itemCount: state.genres.length + 1,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (ctx, i) {
-                              if (i == 0) {
-                                return _GenreChip(
-                                  label: 'All',
-                                  selected: state.selectedGenreId == null,
-                                  onTap: () {
-                                    _resetScroll();
-                                    ctx.read<DiscoverCubit>().applyFilters(
-                                      clearGenre: true,
-                                    );
-                                  },
-                                );
-                              }
-                              final genre = state.genres[i - 1];
+                    ),
+                    const SizedBox(height: 16),
+                    if (state.genres.isNotEmpty)
+                      SizedBox(
+                        height: AppSizes.minTouchTarget,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.symmetric(horizontal: gutter),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: state.genres.length + 1,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (ctx, i) {
+                            if (i == 0) {
                               return _GenreChip(
-                                label: genre.name,
-                                selected: state.selectedGenreId == genre.id,
+                                label: 'All',
+                                selected: state.selectedGenreId == null,
                                 onTap: () {
                                   _resetScroll();
                                   ctx.read<DiscoverCubit>().applyFilters(
-                                    genreId: genre.id,
+                                    clearGenre: true,
                                   );
                                 },
                               );
-                            },
-                          ),
+                            }
+                            final genre = state.genres[i - 1];
+                            return _GenreChip(
+                              label: genre.name,
+                              selected: state.selectedGenreId == genre.id,
+                              onTap: () {
+                                _resetScroll();
+                                ctx.read<DiscoverCubit>().applyFilters(
+                                  genreId: genre.id,
+                                );
+                              },
+                            );
+                          },
                         ),
-                      const SizedBox(height: 18),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Row(
-                          children: [
-                            Text(
-                              state.status == DiscoverStatus.loading
-                                  ? 'Loading titles…'
-                                  : '${state.movies.length} titles',
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const Spacer(),
-                            if (state.selectedYear != null) ...[
-                              Semantics(
-                                button: true,
-                                label: 'Clear year ${state.selectedYear} filter',
-                                child: Pressable(
-                                  onTap: () {
-                                    _resetScroll();
-                                    context.read<DiscoverCubit>().applyFilters(
-                                      clearYear: true,
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
+                      ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: gutter),
+                      child: Row(
+                        children: [
+                          Text(
+                            state.status == DiscoverStatus.loading
+                                ? 'Loading titles…'
+                                : '${state.movies.length} titles',
+                            style: AppType.meta,
+                          ),
+                          const Spacer(),
+                          if (state.selectedYear != null) ...[
+                            Semantics(
+                              button: true,
+                              label:
+                                  'Clear year ${state.selectedYear} filter',
+                              child: Pressable(
+                                onTap: () {
+                                  _resetScroll();
+                                  context.read<DiscoverCubit>().applyFilters(
+                                    clearYear: true,
+                                  );
+                                },
+                                focusRadius: BorderRadius.circular(
+                                  AppRadii.xs,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceRaised,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadii.xs,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.accent.withValues(
-                                        alpha: 0.16,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadii.pill,
-                                      ),
-                                      border: Border.all(
-                                        color: AppColors.accent.withValues(
-                                          alpha: 0.4,
-                                        ),
-                                        width: 0.7,
-                                      ),
+                                    border: Border.all(
+                                      color: AppColors.hairlineMid,
+                                      width: 1,
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          '${state.selectedYear}',
-                                          style: const TextStyle(
-                                            color: AppColors.accentBright,
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '${state.selectedYear}',
+                                        style: AppType.meta.copyWith(
+                                          color: AppColors.textPrimary,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                        const SizedBox(width: 4),
-                                        const Icon(
-                                          Icons.close_rounded,
-                                          size: 13,
-                                          color: AppColors.accentBright,
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.close_rounded,
+                                        size: 14,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                            ],
-                            Text(
-                              sortOptions[state.sortBy] ?? 'Most Popular',
-                              style: const TextStyle(
-                                color: AppColors.accentBright,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
                             ),
+                            const SizedBox(width: 12),
                           ],
-                        ),
+                          Text(
+                            sortOptions[state.sortBy] ?? 'Most popular',
+                            style: AppType.meta.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 6),
-                      Expanded(
-                        child: RefreshIndicator(
-                          color: AppColors.accent,
-                          backgroundColor: AppColors.surfaceRaised,
-                          onRefresh: () =>
-                              context.read<DiscoverCubit>().initialize(),
-                          child: _buildBody(context, state),
-                        ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: AppColors.accent,
+                        backgroundColor: AppColors.surface,
+                        onRefresh: () =>
+                            context.read<DiscoverCubit>().initialize(),
+                        child: _buildBody(context, state, gutter),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -280,13 +261,18 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
   }
 
-  Widget _buildBody(BuildContext context, DiscoverState state) {
+  Widget _buildBody(BuildContext context, DiscoverState state, double gutter) {
     if (state.status == DiscoverStatus.loading && state.movies.isEmpty) {
       return CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
           MovieGridShimmerSliver(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 132),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              10,
+              gutter,
+              AppSpacing.bottomClearance,
+            ),
           ),
         ],
       );
@@ -300,8 +286,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           child: EmptyState(
             icon: Icons.cloud_off_rounded,
             title: 'Could not load titles',
-            message: state.errorMessage ?? 'The discovery feed is unavailable right now. Pull down to try again.',
-            actionLabel: 'Retry',
+            message:
+                state.errorMessage ??
+                'The discovery feed is unavailable right now. Pull down to try again.',
+            actionLabel: 'Try again',
             onAction: () => context.read<DiscoverCubit>().initialize(),
           ),
         ),
@@ -316,7 +304,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           child: EmptyState(
             icon: Icons.filter_alt_off_rounded,
             title: 'No matches',
-            message: 'Try a different genre or clear the filters.',
+            message: 'No films match this genre and year. Clear a filter to widen the search.',
             actionLabel: 'Reset filters',
             onAction: () => context.read<DiscoverCubit>().applyFilters(
               clearGenre: true,
@@ -335,7 +323,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         MovieGridSliver(
           movies: state.movies,
           onTap: _openMovie,
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+          padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 20),
         ),
         if (state.status == DiscoverStatus.loadingMore)
           const SliverToBoxAdapter(
@@ -363,7 +351,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 112)),
+        const SliverToBoxAdapter(
+          child: SizedBox(height: AppSpacing.bottomClearance),
+        ),
       ],
     );
   }
@@ -388,36 +378,30 @@ class _GenreChip extends StatelessWidget {
       label: label,
       child: Pressable(
         onTap: onTap,
-        pressedScale: 0.95,
+        pressedScale: 0.97,
+        focusRadius: BorderRadius.circular(AppRadii.sm),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration:
+              (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                  ? Duration.zero
+                  : AppMotion.base,
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            gradient: selected ? AppColors.accentGradient : null,
-            color: selected ? null : AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
+            color: selected ? AppColors.ink : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
             border: Border.all(
-              color: selected ? Colors.transparent : AppColors.hairline,
-              width: 0.7,
+              color: selected ? AppColors.ink : AppColors.outline,
+              width: 1,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.accentFill.withValues(alpha: 0.28),
-                      blurRadius: 14,
-                      offset: const Offset(0, 5),
-                    ),
-                  ]
-                : null,
           ),
           child: Text(
             label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.textSecondary,
+            style: AppType.label.copyWith(
               fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? AppColors.canvas : AppColors.textSecondary,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ),
@@ -445,15 +429,7 @@ class _FilterSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Text(
-                  'Refine',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
+                Text('Refine', style: AppType.h2),
                 const Spacer(),
                 TextButton(
                   onPressed: () {
@@ -505,12 +481,10 @@ class _FilterSheet extends StatelessWidget {
               }).toList(),
             ),
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
-              ),
+            PrimaryAction(
+              label: 'Done',
+              expanded: true,
+              onPressed: () => Navigator.of(context).pop(),
             ),
             const SizedBox(height: 8),
           ],
@@ -526,15 +500,7 @@ class _SheetLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: AppColors.textMuted,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.9,
-      ),
-    );
+    return Text(text, style: AppType.eyebrow);
   }
 }
 
@@ -557,28 +523,38 @@ class _SheetChip extends StatelessWidget {
       label: label,
       child: Pressable(
         onTap: onTap,
-        pressedScale: 0.95,
+        pressedScale: 0.97,
+        focusRadius: BorderRadius.circular(AppRadii.sm),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration:
+              (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                  ? Duration.zero
+                  : AppMotion.base,
+          curve: Curves.easeOutCubic,
           constraints: const BoxConstraints(
             minHeight: AppSizes.minTouchTarget,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.accentFill : AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
+            color: selected ? AppColors.ink : AppColors.surfaceRaised,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
             border: Border.all(
-              color: selected ? AppColors.accentFill : AppColors.hairline,
-              width: 0.7,
+              color: selected ? AppColors.ink : AppColors.outline,
+              width: 1,
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.textSecondary,
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: AppType.label.copyWith(
+                  fontSize: 13,
+                  color: selected ? AppColors.canvas : AppColors.textSecondary,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -12,12 +12,12 @@ import '../blocs/watchlist/watchlist_cubit.dart';
 import '../widgets/banner_backdrop.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expandable_text.dart';
-import '../widgets/glass_icon_button.dart';
-import '../widgets/gradient_button.dart';
-import '../widgets/movie_horizontal_list.dart';
+import '../widgets/icon_action.dart';
+import '../widgets/movie_rail.dart';
 import '../widgets/pressable.dart';
-import '../widgets/rating_badge.dart';
-import '../widgets/section_header.dart';
+import '../widgets/primary_action.dart';
+import '../widgets/rating_mark.dart';
+import '../widgets/section_heading.dart';
 import '../widgets/shimmer_loading.dart';
 import '../widgets/tmdb_image.dart';
 import '../widgets/watchlist_feedback.dart';
@@ -116,7 +116,9 @@ class _DetailView extends StatelessWidget {
           final headerH = isLandscape
               ? (size.height * 0.62).clamp(300.0, 460.0)
               : (topPad + backdropH + 16.0).clamp(260.0, 420.0);
-          final backdropSize = size.width > 1200 ? 'original' : 'w1280';
+          const backdropSize = 'w1280';
+          final wide = size.width >= 1200;
+          final gutter = wide ? AppSpacing.gutterWide : AppSpacing.gutter;
 
           MovieVideo? trailer;
           if (detail != null) {
@@ -131,7 +133,6 @@ class _DetailView extends StatelessWidget {
           return CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              // ── Cinematic header ──────────────────────────────────────
               SliverAppBar(
                 expandedHeight: headerH,
                 pinned: true,
@@ -140,13 +141,15 @@ class _DetailView extends StatelessWidget {
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
-                leadingWidth: 64,
+                leadingWidth: 60,
+                automaticallyImplyLeading: false,
                 leading: Padding(
                   padding: const EdgeInsets.only(left: 12),
                   child: Center(
-                    child: GlassIconButton(
+                    child: IconAction(
                       icon: Icons.arrow_back_rounded,
                       tooltip: 'Back',
+                      onArtwork: true,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -159,7 +162,7 @@ class _DetailView extends StatelessWidget {
                         return Padding(
                           padding: const EdgeInsets.only(right: 12),
                           child: Center(
-                            child: GlassIconButton(
+                            child: IconAction(
                               icon: saved
                                   ? Icons.bookmark_rounded
                                   : Icons.bookmark_border_rounded,
@@ -167,6 +170,7 @@ class _DetailView extends StatelessWidget {
                                   ? 'Remove from watchlist'
                                   : 'Save to watchlist',
                               active: saved,
+                              onArtwork: true,
                               onPressed: () => toggleWatchlistWithFeedback(
                                 ctx,
                                 detail.toMovie(),
@@ -198,33 +202,15 @@ class _DetailView extends StatelessWidget {
                           gradient: AppColors.detailScrim,
                         ),
                       ),
-                      Positioned(
-                        left: -80,
-                        right: -80,
-                        bottom: -60,
-                        child: IgnorePointer(
-                          child: Container(
-                            height: 220,
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                colors: [
-                                  AppColors.accent.withValues(alpha: 0.14),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
               ),
 
-              // ── Poster + title ────────────────────────────────────────
+              // Poster + title.
               _constrainedSliver(
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  padding: EdgeInsets.symmetric(horizontal: gutter),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -234,57 +220,28 @@ class _DetailView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                const _TypePill(label: 'MOVIE'),
-                                if (detail != null) ...[
-                                  Text(
-                                    detail.releaseYear,
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const _Dot(),
-                                  Text(
-                                    detail.formattedRuntime,
-                                    style: const TextStyle(
-                                      color: AppColors.textMuted,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 10),
+                            if (detail != null)
+                              Text(
+                                '${detail.releaseYear}  ·  ${detail.formattedRuntime}',
+                                style: AppType.meta,
+                              ),
+                            const SizedBox(height: 8),
                             Text(
                               title,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.7,
-                                height: 1.08,
+                              style: AppType.h1.copyWith(
+                                fontSize: 30,
+                                height: 1.06,
                               ),
                             ),
                             if (detail?.tagline.isNotEmpty == true) ...[
-                              const SizedBox(height: 7),
+                              const SizedBox(height: 8),
                               Text(
                                 detail!.tagline,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.accentBright,
-                                  fontSize: 13,
-                                  fontStyle: FontStyle.italic,
-                                  height: 1.4,
-                                ),
+                                style: AppType.quote,
                               ),
                             ],
                           ],
@@ -295,18 +252,19 @@ class _DetailView extends StatelessWidget {
                 ),
               ),
 
-              // ── Actions ───────────────────────────────────────────────
+              // Actions.
               _constrainedSliver(
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 0),
                   child: detail == null
                       ? const _ActionsShimmer()
                       : Row(
                           children: [
                             if (trailer != null)
-                              GradientButton(
-                                label: 'Watch Trailer',
+                              PrimaryAction(
+                                label: 'Watch trailer',
                                 icon: Icons.play_arrow_rounded,
+                                tone: ActionTone.primary,
                                 onPressed: () =>
                                     _openUrl(context, trailer!.youtubeUrl),
                               )
@@ -316,13 +274,14 @@ class _DetailView extends StatelessWidget {
                                   final saved = list.any(
                                     (m) => m.id == detail.id,
                                   );
-                                  return GradientButton(
+                                  return PrimaryAction(
                                     label: saved
-                                        ? 'Saved to Watchlist'
-                                        : 'Save to Watchlist',
+                                        ? 'Saved to watchlist'
+                                        : 'Save to watchlist',
                                     icon: saved
                                         ? Icons.bookmark_rounded
                                         : Icons.bookmark_add_outlined,
+                                    tone: ActionTone.primary,
                                     onPressed: () =>
                                         toggleWatchlistWithFeedback(
                                           ctx,
@@ -338,7 +297,7 @@ class _DetailView extends StatelessWidget {
                                   final saved = list.any(
                                     (m) => m.id == detail.id,
                                   );
-                                  return GlassIconButton(
+                                  return IconAction(
                                     icon: saved
                                         ? Icons.bookmark_rounded
                                         : Icons.bookmark_border_rounded,
@@ -361,55 +320,64 @@ class _DetailView extends StatelessWidget {
                 ),
               ),
 
-              // ── Stats ─────────────────────────────────────────────────
+              // Facts.
               _constrainedSliver(
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 0),
                   child: detail == null
                       ? const _StatsShimmer()
-                      : Row(
-                          children: [
-                            _StatCard(
-                              label: 'Rating',
-                              value: detail.voteAverage.toStringAsFixed(1),
-                              icon: Icons.star_rounded,
-                              iconColor: AppColors.gold,
+                      : Container(
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              top: BorderSide(
+                                color: AppColors.hairline,
+                                width: 1,
+                              ),
+                              bottom: BorderSide(
+                                color: AppColors.hairline,
+                                width: 1,
+                              ),
                             ),
-                            const SizedBox(width: 10),
-                            _StatCard(
-                              label: 'Votes',
-                              value: _compactNumber(detail.voteCount),
-                              icon: Icons.people_alt_rounded,
-                              iconColor: AppColors.accentBright,
-                            ),
-                            const SizedBox(width: 10),
-                            _StatCard(
-                              label: 'Runtime',
-                              value: detail.formattedRuntime,
-                              icon: Icons.schedule_rounded,
-                              iconColor: AppColors.textSecondary,
-                            ),
-                          ],
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Row(
+                            children: [
+                              _Fact(
+                                label: 'TMDB rating',
+                                value: detail.voteAverage > 0
+                                    ? detail.voteAverage.toStringAsFixed(1)
+                                    : 'N/A',
+                              ),
+                              _Fact(
+                                label: 'Votes',
+                                value: _compactNumber(detail.voteCount),
+                              ),
+                              _Fact(
+                                label: 'Runtime',
+                                value: detail.formattedRuntime,
+                              ),
+                            ],
+                          ),
                         ),
                 ),
               ),
 
-              // ── Genres ────────────────────────────────────────────────
+              // Genres.
               if (detail != null && detail.genres.isNotEmpty)
                 _constrainedSliver(
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 0),
                     child: Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: detail.genres
-                          .map((g) => _GenrePill(g.name))
+                          .map((g) => _GenreTag(g.name))
                           .toList(),
                     ),
                   ),
                 ),
 
-              // ── Body states ───────────────────────────────────────────
+              // Body states.
               if (state.status == MovieDetailStatus.loading)
                 _constrainedSliver(const _BodyShimmer())
               else if (state.status == MovieDetailStatus.error)
@@ -419,8 +387,10 @@ class _DetailView extends StatelessWidget {
                     child: EmptyState(
                       icon: Icons.cloud_off_rounded,
                       title: 'Could not load this film',
-                      message: state.errorMessage ?? 'The details are unavailable right now. Please try again.',
-                      actionLabel: 'Retry',
+                      message:
+                          state.errorMessage ??
+                          'The details are unavailable right now. Try again.',
+                      actionLabel: 'Try again',
                       onAction: () => context
                           .read<MovieDetailCubit>()
                           .loadMovieDetail(movieId),
@@ -428,64 +398,68 @@ class _DetailView extends StatelessWidget {
                   ),
                 )
               else if (detail != null) ...[
-                // Synopsis
+                // Synopsis.
                 _constrainedSliver(
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
+                    padding: EdgeInsets.fromLTRB(gutter, 28, gutter, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SectionHeader(
+                        const SectionHeading(
                           title: 'Synopsis',
                           padding: EdgeInsets.zero,
                         ),
                         const SizedBox(height: 12),
-                        ExpandableText(
-                          text: detail.overview.isNotEmpty
-                              ? detail.overview
-                              : 'No synopsis is available for this film yet.',
-                          maxLines: 5,
-                        ),
-                        if (detail.director != null) ...[
-                          const SizedBox(height: 12),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: 'Directed by  ',
-                                  style: TextStyle(
-                                    color: AppColors.textMuted,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: detail.director!.name,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 820),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ExpandableText(
+                                text: detail.overview.isNotEmpty
+                                    ? detail.overview
+                                    : 'No synopsis is available for this film yet.',
+                                maxLines: 5,
+                              ),
+                              if (detail.director != null) ...[
+                                const SizedBox(height: 12),
+                                Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: 'Directed by  ',
+                                        style: AppType.meta,
+                                      ),
+                                      TextSpan(
+                                        text: detail.director!.name,
+                                        style: AppType.meta.copyWith(
+                                          color: AppColors.textPrimary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
                 ),
 
-                // Where to watch
+                // Where to watch.
                 if (state.watchProviders != null &&
                     !state.watchProviders!.isEmpty)
                   _constrainedSliver(
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
+                      padding: EdgeInsets.fromLTRB(gutter, 28, gutter, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SectionHeader(
-                            title: 'Where to Watch',
+                          const SectionHeading(
+                            title: 'Where to watch',
                             padding: EdgeInsets.zero,
                           ),
                           const SizedBox(height: 12),
@@ -495,15 +469,18 @@ class _DetailView extends StatelessWidget {
                     ),
                   ),
 
-                // Trailers
+                // Trailers.
                 if (detail.videos.any((v) => v.isYoutube))
                   _constrainedSliver(
                     Padding(
-                      padding: const EdgeInsets.only(top: 30),
+                      padding: EdgeInsets.fromLTRB(gutter, 28, gutter, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SectionHeader(title: 'Trailers & Clips'),
+                          const SectionHeading(
+                            title: 'Trailers and clips',
+                            padding: EdgeInsets.zero,
+                          ),
                           const SizedBox(height: 14),
                           SizedBox(
                             height:
@@ -511,9 +488,7 @@ class _DetailView extends StatelessWidget {
                                 MediaQuery.textScalerOf(context).scale(42),
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
+                              padding: EdgeInsets.zero,
                               physics: const BouncingScrollPhysics(),
                               itemCount: detail.videos
                                   .where((v) => v.isYoutube)
@@ -537,15 +512,18 @@ class _DetailView extends StatelessWidget {
                     ),
                   ),
 
-                // Cast
+                // Cast.
                 if (detail.cast.isNotEmpty)
                   _constrainedSliver(
                     Padding(
-                      padding: const EdgeInsets.only(top: 30),
+                      padding: EdgeInsets.fromLTRB(gutter, 28, gutter, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SectionHeader(title: 'Top Cast'),
+                          const SectionHeading(
+                            title: 'Top cast',
+                            padding: EdgeInsets.zero,
+                          ),
                           const SizedBox(height: 14),
                           SizedBox(
                             height:
@@ -553,9 +531,7 @@ class _DetailView extends StatelessWidget {
                                 MediaQuery.textScalerOf(context).scale(42),
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
+                              padding: EdgeInsets.zero,
                               physics: const BouncingScrollPhysics(),
                               itemCount: detail.cast.take(16).length,
                               separatorBuilder: (_, _) =>
@@ -582,41 +558,47 @@ class _DetailView extends StatelessWidget {
                     ),
                   ),
 
-                // Reviews
+                // Reviews.
                 if (detail.reviews.isNotEmpty)
                   _constrainedSliver(
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
+                      padding: EdgeInsets.fromLTRB(gutter, 28, gutter, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SectionHeader(
+                          const SectionHeading(
                             title: 'Reviews',
                             padding: EdgeInsets.zero,
                           ),
                           const SizedBox(height: 12),
-                          ...detail.reviews
-                              .take(3)
-                              .map(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 820),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: detail.reviews.take(3).map(
                                 (review) => _ReviewCard(
                                   review: review,
                                   onTap: () => _showReview(context, review),
                                 ),
-                              ),
+                              ).toList(),
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
 
-                // Recommendations
+                // Recommendations.
                 if (detail.recommendations.isNotEmpty)
                   _constrainedSliver(
                     Padding(
                       padding: const EdgeInsets.only(top: 30),
-                      child: MovieHorizontalList(
+                      child: MovieRail(
                         title: 'Recommended',
-                        subtitle: 'Because you liked this one',
+                        subtitle: 'From TMDB recommendations',
                         movies: detail.recommendations,
+                        cardWidth: 140,
+                        titleLines: 2,
                         onMovieTap: (m) => _openMovie(context, m),
                       ),
                     ),
@@ -626,16 +608,21 @@ class _DetailView extends StatelessWidget {
                   _constrainedSliver(
                     Padding(
                       padding: const EdgeInsets.only(top: 30),
-                      child: MovieHorizontalList(
-                        title: 'Similar Titles',
+                      child: MovieRail(
+                        title: 'Similar titles',
+                        subtitle: 'Films TMDB lists as similar',
                         movies: detail.similar,
+                        cardWidth: 140,
+                        titleLines: 2,
                         onMovieTap: (m) => _openMovie(context, m),
                       ),
                     ),
                   ),
               ],
 
-              const SliverToBoxAdapter(child: SizedBox(height: 48)),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: AppSpacing.bottomClearance),
+              ),
             ],
           );
         },
@@ -649,13 +636,13 @@ SliverToBoxAdapter _constrainedSliver(Widget child) {
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
-        child: child,
+        child: SizedBox(width: double.infinity, child: child),
       ),
     ),
   );
 }
 
-// ─── Header pieces ──────────────────────────────────────────────────────────
+// Header pieces.
 
 class _Poster extends StatelessWidget {
   final String? path;
@@ -668,21 +655,11 @@ class _Poster extends StatelessWidget {
       width: 108,
       height: 162,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.55),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AppRadii.sm),
+        border: Border.all(color: AppColors.hairline, width: 1),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
         child: TmdbImage(
           imageUrl: EnvConfig.posterUrl(path),
           fallbackUrl: EnvConfig.backdropUrl(fallbackPath),
@@ -692,142 +669,62 @@ class _Poster extends StatelessWidget {
   }
 }
 
-class _TypePill extends StatelessWidget {
-  final String label;
-  const _TypePill({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.45),
-          width: 0.7,
-        ),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.accentBright,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.0,
-        ),
-      ),
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 3,
-      height: 3,
-      margin: const EdgeInsets.symmetric(horizontal: 7),
-      decoration: const BoxDecoration(
-        color: AppColors.textDisabled,
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
+class _Fact extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
-  final Color iconColor;
 
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.iconColor,
-  });
+  const _Fact({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.hairline, width: 0.7),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 14, color: iconColor),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.meta,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.h3.copyWith(fontSize: 19, height: 1.15),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _GenrePill extends StatelessWidget {
+class _GenreTag extends StatelessWidget {
   final String name;
-  const _GenrePill(this.name);
+  const _GenreTag(this.name);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHighest,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.hairline, width: 0.7),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.xs),
+        border: Border.all(color: AppColors.hairline, width: 1),
       ),
       child: Text(
         name,
-        style: const TextStyle(
+        style: AppType.meta.copyWith(
           color: AppColors.textSecondary,
           fontSize: 12,
-          fontWeight: FontWeight.w500,
         ),
       ),
     );
   }
 }
 
-// ─── Sections ───────────────────────────────────────────────────────────────
+// Sections.
 
 class _WatchProviders extends StatelessWidget {
   final WatchProvidersResult providers;
@@ -850,15 +747,15 @@ class _WatchProviders extends StatelessWidget {
     addAll(providers.buy, 'Buy');
 
     return Wrap(
-      spacing: 9,
-      runSpacing: 9,
+      spacing: 8,
+      runSpacing: 8,
       children: entries.take(10).map((entry) {
         return Container(
           padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.hairline, width: 0.7),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+            border: Border.all(color: AppColors.hairline, width: 1),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -868,9 +765,9 @@ class _WatchProviders extends StatelessWidget {
                   entry.provider.logoPath,
                   size: 'w185',
                 ),
-                width: 30,
-                height: 30,
-                borderRadius: BorderRadius.circular(8),
+                width: 28,
+                height: 28,
+                borderRadius: BorderRadius.circular(AppRadii.xs),
                 fallbackIcon: Icons.live_tv_rounded,
               ),
               const SizedBox(width: 8),
@@ -880,18 +777,11 @@ class _WatchProviders extends StatelessWidget {
                 children: [
                   Text(
                     entry.provider.providerName,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppType.label.copyWith(fontSize: 12.5),
                   ),
                   Text(
                     entry.kind,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
-                    ),
+                    style: AppType.meta.copyWith(fontSize: 11.5),
                   ),
                 ],
               ),
@@ -919,13 +809,15 @@ class _TrailerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
+      focusRadius: BorderRadius.circular(AppRadii.sm),
+      semanticLabel: 'Play ${video.name}',
       child: SizedBox(
         width: 244,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadii.sm),
               child: Stack(
                 children: [
                   TmdbImage(
@@ -941,7 +833,7 @@ class _TrailerCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.black.withValues(alpha: 0.05),
+                            Colors.black.withValues(alpha: 0.0),
                             Colors.black.withValues(alpha: 0.45),
                           ],
                         ),
@@ -954,16 +846,16 @@ class _TrailerCard extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.black.withValues(alpha: 0.55),
+                          color: AppColors.background.withValues(alpha: 0.82),
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.35),
-                            width: 0.8,
+                            color: AppColors.ink.withValues(alpha: 0.28),
+                            width: 1,
                           ),
                         ),
                         child: const Icon(
                           Icons.play_arrow_rounded,
-                          color: Colors.white,
+                          color: AppColors.ink,
                           size: 26,
                         ),
                       ),
@@ -977,19 +869,12 @@ class _TrailerCard extends StatelessWidget {
               video.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppType.label.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 2),
             Text(
               video.type.isEmpty ? 'Video' : video.type,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11.5,
-              ),
+              style: AppType.meta.copyWith(fontSize: 11.5),
             ),
           ],
         ),
@@ -1008,13 +893,15 @@ class _CastCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
+      focusRadius: BorderRadius.circular(AppRadii.sm),
+      semanticLabel: '${actor.name}, ${actor.character}',
       child: SizedBox(
         width: 92,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadii.sm),
               child: TmdbImage(
                 imageUrl: EnvConfig.profileUrl(actor.profilePath),
                 width: 92,
@@ -1027,18 +914,14 @@ class _CastCard extends StatelessWidget {
               actor.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppType.label.copyWith(fontSize: 12.5, height: 1.25),
             ),
             const SizedBox(height: 2),
             Text(
               actor.character,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+              style: AppType.meta.copyWith(fontSize: 11.5),
             ),
           ],
         ),
@@ -1061,14 +944,16 @@ class _ReviewCard extends StatelessWidget {
 
     return Pressable(
       onTap: onTap,
-      pressedScale: 0.985,
+      pressedScale: 0.99,
+      focusRadius: BorderRadius.circular(AppRadii.sm),
+      semanticLabel: 'Read review by ${review.author}',
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.hairline, width: 0.7),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+          border: Border.all(color: AppColors.hairline, width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1076,19 +961,22 @@ class _ReviewCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 30,
-                  height: 30,
+                  width: 28,
+                  height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: AppColors.accentGradient,
+                    color: AppColors.surfaceRaised,
+                    borderRadius: BorderRadius.circular(AppRadii.xs),
+                    border: Border.all(
+                      color: AppColors.hairlineSoft,
+                      width: 1,
+                    ),
                   ),
                   child: Text(
                     initial,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: AppType.label.copyWith(
+                      color: AppColors.ink,
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -1098,14 +986,11 @@ class _ReviewCard extends StatelessWidget {
                     review.author,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
+                    style: AppType.label.copyWith(fontSize: 13.5),
                   ),
                 ),
-                if (review.rating != null) RatingBadge(rating: review.rating!),
+                if (review.rating != null)
+                  RatingMark(rating: review.rating!, overlay: false),
               ],
             ),
             const SizedBox(height: 10),
@@ -1113,19 +998,17 @@ class _ReviewCard extends StatelessWidget {
               review.content,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: AppType.bodySmall.copyWith(
                 color: AppColors.textMuted,
                 fontSize: 13,
-                height: 1.6,
               ),
             ),
-            const SizedBox(height: 8),
-            const Text(
+            const SizedBox(height: 10),
+            Text(
               'Read full review',
-              style: TextStyle(
-                color: AppColors.accentBright,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              style: AppType.label.copyWith(
+                color: AppColors.accent,
+                fontSize: 12.5,
               ),
             ),
           ],
@@ -1154,28 +1037,18 @@ class _ReviewSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      review.author,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
+                  Expanded(child: Text(review.author, style: AppType.h3)),
                   if (review.rating != null)
-                    RatingBadge(rating: review.rating!, large: true),
+                    RatingMark(rating: review.rating!, overlay: false),
                 ],
               ),
               const SizedBox(height: 16),
               Text(
                 review.content,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 14,
-                  height: 1.75,
+                style: AppType.body.copyWith(
+                  color: AppColors.textSecondary,
+                  fontSize: 14.5,
+                  height: 1.7,
                 ),
               ),
             ],
@@ -1186,7 +1059,7 @@ class _ReviewSheet extends StatelessWidget {
   }
 }
 
-// ─── Shimmers ───────────────────────────────────────────────────────────────
+// Shimmers.
 
 class _ActionsShimmer extends StatelessWidget {
   const _ActionsShimmer();
@@ -1195,9 +1068,9 @@ class _ActionsShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Row(
       children: [
-        ShimmerBox(width: 156, height: 48, radius: 99),
+        ShimmerBox(width: 156, height: 44, radius: 8),
         SizedBox(width: 10),
-        ShimmerBox(width: 48, height: 48, radius: 99),
+        ShimmerBox(width: 44, height: 44, radius: 8),
       ],
     );
   }
@@ -1211,15 +1084,15 @@ class _StatsShimmer extends StatelessWidget {
     return const Row(
       children: [
         Expanded(
-          child: ShimmerBox(width: double.infinity, height: 66, radius: 16),
+          child: ShimmerBox(width: double.infinity, height: 58, radius: 6),
         ),
         SizedBox(width: 10),
         Expanded(
-          child: ShimmerBox(width: double.infinity, height: 66, radius: 16),
+          child: ShimmerBox(width: double.infinity, height: 58, radius: 6),
         ),
         SizedBox(width: 10),
         Expanded(
-          child: ShimmerBox(width: double.infinity, height: 66, radius: 16),
+          child: ShimmerBox(width: double.infinity, height: 58, radius: 6),
         ),
       ],
     );
@@ -1232,21 +1105,21 @@ class _BodyShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 30, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, 28, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ShimmerBox(width: 110, height: 16, radius: 5),
+          ShimmerBox(width: 110, height: 18, radius: 6),
           SizedBox(height: 14),
-          ShimmerBox(width: double.infinity, height: 14, radius: 6),
+          ShimmerBox(width: double.infinity, height: 13, radius: 6),
           SizedBox(height: 8),
-          ShimmerBox(width: double.infinity, height: 14, radius: 6),
+          ShimmerBox(width: double.infinity, height: 13, radius: 6),
           SizedBox(height: 8),
-          ShimmerBox(width: 220, height: 14, radius: 6),
-          SizedBox(height: 30),
-          ShimmerBox(width: 140, height: 16, radius: 5),
+          ShimmerBox(width: 220, height: 13, radius: 6),
+          SizedBox(height: 28),
+          ShimmerBox(width: 140, height: 18, radius: 6),
           SizedBox(height: 14),
-          ShimmerBox(width: double.infinity, height: 110, radius: 16),
+          ShimmerBox(width: double.infinity, height: 100, radius: 8),
         ],
       ),
     );

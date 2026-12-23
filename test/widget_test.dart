@@ -68,7 +68,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('LK67'), findsOneWidget);
-    expect(find.text('Trending Now'), findsOneWidget);
+    expect(find.text('Trending now'), findsOneWidget);
     expect(find.byTooltip('Discover'), findsOneWidget);
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.byTooltip('Watchlist'), findsOneWidget);
@@ -90,10 +90,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Toggle watchlist from Home hero shows confirmation SnackBar.
-    await tester.tap(find.byTooltip('Save to watchlist'));
+    // Toggle watchlist from the Home hero shows a confirmation SnackBar.
+    await tester.tap(find.byTooltip('Save to watchlist').first);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Saved “LK67 Premiere” to Watchlist'), findsOneWidget);
+    expect(
+      find.text('Saved “LK67 Premiere” to your watchlist'),
+      findsOneWidget,
+    );
     expect(find.text('1'), findsOneWidget);
 
     // Switch to Discover tab and verify grid renders without overflow under 1.4x scale.

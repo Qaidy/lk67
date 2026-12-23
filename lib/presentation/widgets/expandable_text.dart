@@ -1,22 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'pressable.dart';
 
 /// Paragraph that collapses to [maxLines] with a Read more toggle.
 class ExpandableText extends StatefulWidget {
   final String text;
   final int maxLines;
-  final TextStyle style;
+  final TextStyle? style;
 
   const ExpandableText({
     super.key,
     required this.text,
     this.maxLines = 4,
-    this.style = const TextStyle(
-      color: AppColors.textMuted,
-      fontSize: 14.5,
-      height: 1.7,
-    ),
+    this.style,
   });
 
   @override
@@ -28,12 +25,16 @@ class _ExpandableTextState extends State<ExpandableText> {
 
   @override
   Widget build(BuildContext context) {
+    final textStyle = widget.style ?? AppType.body;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
-          text: TextSpan(text: widget.text, style: widget.style),
+          text: TextSpan(text: widget.text, style: textStyle),
           maxLines: widget.maxLines,
           textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
         )..layout(maxWidth: constraints.maxWidth);
         final overflows = painter.didExceedMaxLines;
 
@@ -41,12 +42,12 @@ class _ExpandableTextState extends State<ExpandableText> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
+              duration: reduceMotion ? Duration.zero : AppMotion.base,
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: Text(
                 widget.text,
-                style: widget.style,
+                style: textStyle,
                 maxLines: _expanded ? null : widget.maxLines,
                 overflow: _expanded
                     ? TextOverflow.visible
@@ -55,32 +56,24 @@ class _ExpandableTextState extends State<ExpandableText> {
             ),
             if (overflows) ...[
               const SizedBox(height: AppSpacing.xs),
-              Semantics(
-                button: true,
-                label: _expanded ? 'Show less text' : 'Read more text',
-                child: InkWell(
-                  onTap: () => setState(() => _expanded = !_expanded),
-                  borderRadius: BorderRadius.circular(AppRadii.xs),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSizes.minTouchTarget,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: 1,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                          horizontal: AppSpacing.xs,
-                        ),
-                        child: Text(
-                          _expanded ? 'Show less' : 'Read more',
-                          style: const TextStyle(
-                            color: AppColors.accentBright,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+              Pressable(
+                onTap: () => setState(() => _expanded = !_expanded),
+                semanticLabel: _expanded
+                    ? 'Show less text'
+                    : 'Read more text',
+                focusRadius: BorderRadius.circular(AppRadii.control),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.minTouchTarget,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 1,
+                    child: Text(
+                      _expanded ? 'Show less' : 'Read more',
+                      style: AppType.label.copyWith(
+                        color: AppColors.highlight,
+                        fontSize: 14,
                       ),
                     ),
                   ),

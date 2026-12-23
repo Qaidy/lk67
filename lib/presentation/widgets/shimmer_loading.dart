@@ -12,106 +12,111 @@ class ShimmerBox extends StatelessWidget {
     super.key,
     required this.width,
     required this.height,
-    this.radius = 12,
+    this.radius = AppRadii.md,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: AppColors.surfaceRaised,
-      highlightColor: AppColors.surfaceHighest,
-      period: const Duration(milliseconds: 1400),
-      child: Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(radius),
-        ),
+    final placeholder = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(radius),
       ),
+    );
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return placeholder;
+    }
+    return Shimmer.fromColors(
+      baseColor: AppColors.surfaceElevated,
+      highlightColor: AppColors.surfaceRaised,
+      period: const Duration(milliseconds: 1400),
+      child: placeholder,
     );
   }
 }
 
+/// Skeleton that mirrors the Home layout: top bar, artwork band, featured
+/// card and programme rows.
 class HomeShimmerLoading extends StatelessWidget {
   const HomeShimmerLoading({super.key});
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final isLandscape = size.width > size.height;
-    final topPad = MediaQuery.paddingOf(context).top + 54;
-    final heroH = isLandscape
-        ? (size.height * 0.88).clamp(340.0, 520.0)
-        : (topPad + size.width * 9 / 16 + 225.0).clamp(440.0, 600.0);
+    final gutter = size.width >= 1200
+        ? AppSpacing.gutterWide
+        : AppSpacing.gutter;
+    final bandHeight = size.height < 700 ? 140.0 : 180.0;
+    final tileWidth = bandHeight * 2 / 3;
 
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Stack(
-            children: [
-              ShimmerBox(width: size.width, height: heroH, radius: 0),
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: 34,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    ShimmerBox(width: 92, height: 20, radius: 7),
-                    SizedBox(height: 16),
-                    ShimmerBox(width: 260, height: 34, radius: 8),
-                    SizedBox(height: 10),
-                    ShimmerBox(width: 210, height: 14, radius: 6),
-                    SizedBox(height: 22),
-                    Row(
-                      children: [
-                        ShimmerBox(width: 132, height: 46, radius: 99),
-                        SizedBox(width: 10),
-                        ShimmerBox(width: 104, height: 46, radius: 99),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 30),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: ShimmerBox(width: 150, height: 18, radius: 6),
-          ),
-          const SizedBox(height: 16),
           SizedBox(
-            height: 248,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: 4,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (_, _) =>
-                  const ShimmerBox(width: 134, height: 226, radius: 14),
+            height: MediaQuery.paddingOf(context).top + AppSizes.topBarHeight,
+            child: Center(
+              child: const ShimmerBox(width: 64, height: 22, radius: 6),
             ),
           ),
-          const SizedBox(height: 30),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: ShimmerBox(width: 120, height: 18, radius: 6),
-          ),
-          const SizedBox(height: 16),
           SizedBox(
-            height: 248,
+            height: bandHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.symmetric(horizontal: gutter),
               physics: const NeverScrollableScrollPhysics(),
               itemCount: 4,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
               itemBuilder: (_, _) =>
-                  const ShimmerBox(width: 134, height: 226, radius: 14),
+                  ShimmerBox(width: tileWidth, height: bandHeight),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const ShimmerBox(width: 240, height: 42, radius: 6),
+          const SizedBox(height: 10),
+          const ShimmerBox(width: 180, height: 18, radius: 6),
+          const SizedBox(height: 16),
+          const ShimmerBox(width: 140, height: 44, radius: 8),
+          const SizedBox(height: 24),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            child: const ShimmerBox(
+              width: double.infinity,
+              height: 280,
+              radius: 8,
+            ),
+          ),
+          const SizedBox(height: 32),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            child: Column(
+              children: [
+                for (var i = 0; i < 4; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Row(
+                      children: [
+                        const ShimmerBox(width: 22, height: 16, radius: 6),
+                        const SizedBox(width: 8),
+                        const ShimmerBox(width: 52, height: 78, radius: 8),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ShimmerBox(width: 180, height: 15, radius: 6),
+                              SizedBox(height: 8),
+                              ShimmerBox(width: 110, height: 12, radius: 6),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -126,7 +131,7 @@ class MovieGridShimmerSliver extends StatelessWidget {
 
   const MovieGridShimmerSliver({
     super.key,
-    this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 32),
   });
 
   @override
@@ -135,16 +140,16 @@ class MovieGridShimmerSliver extends StatelessWidget {
       padding: padding,
       sliver: SliverGrid(
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 180,
-          childAspectRatio: 0.54,
+          maxCrossAxisExtent: 172,
+          childAspectRatio: 0.58,
           crossAxisSpacing: 12,
-          mainAxisSpacing: 18,
+          mainAxisSpacing: 20,
         ),
         delegate: SliverChildBuilderDelegate(
           (_, _) => const ShimmerBox(
             width: double.infinity,
             height: double.infinity,
-            radius: 14,
+            radius: 8,
           ),
           childCount: 12,
         ),
@@ -164,53 +169,49 @@ class DetailShimmer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ShimmerBox(width: w, height: 340, radius: 0),
+          ShimmerBox(width: w, height: 300, radius: 0),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    ShimmerBox(width: 104, height: 156, radius: 14),
+                    ShimmerBox(width: 108, height: 162, radius: 8),
                     SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ShimmerBox(width: 200, height: 26, radius: 7),
+                          ShimmerBox(width: 140, height: 12, radius: 6),
                           SizedBox(height: 12),
-                          ShimmerBox(width: 140, height: 14, radius: 6),
+                          ShimmerBox(width: 200, height: 28, radius: 6),
                           SizedBox(height: 12),
-                          ShimmerBox(width: 110, height: 14, radius: 6),
+                          ShimmerBox(width: 110, height: 12, radius: 6),
                         ],
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 28),
+                SizedBox(height: 24),
                 Row(
                   children: [
-                    ShimmerBox(width: 150, height: 46, radius: 99),
+                    ShimmerBox(width: 144, height: 44, radius: 8),
                     SizedBox(width: 10),
-                    ShimmerBox(width: 120, height: 46, radius: 99),
+                    ShimmerBox(width: 44, height: 44, radius: 8),
                   ],
                 ),
-                SizedBox(height: 30),
-                ShimmerBox(width: double.infinity, height: 78, radius: 16),
-                SizedBox(height: 26),
-                ShimmerBox(width: 120, height: 18, radius: 6),
+                SizedBox(height: 28),
+                ShimmerBox(width: double.infinity, height: 132, radius: 8),
+                SizedBox(height: 28),
+                ShimmerBox(width: 120, height: 24, radius: 6),
                 SizedBox(height: 12),
                 ShimmerBox(width: double.infinity, height: 14, radius: 6),
                 SizedBox(height: 8),
                 ShimmerBox(width: double.infinity, height: 14, radius: 6),
                 SizedBox(height: 8),
                 ShimmerBox(width: 240, height: 14, radius: 6),
-                SizedBox(height: 30),
-                ShimmerBox(width: 160, height: 18, radius: 6),
-                SizedBox(height: 14),
-                ShimmerBox(width: double.infinity, height: 120, radius: 16),
               ],
             ),
           ),
@@ -225,46 +226,47 @@ class PersonDetailShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
         children: [
-          ShimmerBox(width: w, height: 220, radius: 0),
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+              constraints: const BoxConstraints(
+                maxWidth: AppSizes.maxContentWidth,
+              ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+                padding: const EdgeInsets.fromLTRB(16, 72, 16, 40),
                 child: Column(
-                  children: [
-                    Transform.translate(
-                      offset: const Offset(0, -48),
-                      child: const Column(
-                        children: [
-                          ShimmerBox(width: 124, height: 124, radius: 99),
-                          SizedBox(height: 16),
-                          ShimmerBox(width: 190, height: 26, radius: 8),
-                          SizedBox(height: 10),
-                          ShimmerBox(width: 96, height: 24, radius: 99),
-                          SizedBox(height: 12),
-                          ShimmerBox(width: 220, height: 14, radius: 6),
-                        ],
-                      ),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(width: 116, height: 156, radius: 8),
+                        SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ShimmerBox(width: 180, height: 26, radius: 6),
+                              SizedBox(height: 12),
+                              ShimmerBox(width: 90, height: 13, radius: 6),
+                              SizedBox(height: 12),
+                              ShimmerBox(width: 140, height: 13, radius: 6),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: ShimmerBox(width: 110, height: 18, radius: 6),
-                    ),
-                    const SizedBox(height: 12),
-                    const ShimmerBox(width: double.infinity, height: 14, radius: 6),
-                    const SizedBox(height: 8),
-                    const ShimmerBox(width: double.infinity, height: 14, radius: 6),
-                    const SizedBox(height: 8),
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: ShimmerBox(width: 220, height: 14, radius: 6),
-                    ),
+                    SizedBox(height: 30),
+                    ShimmerBox(width: 110, height: 24, radius: 6),
+                    SizedBox(height: 12),
+                    ShimmerBox(width: double.infinity, height: 14, radius: 6),
+                    SizedBox(height: 8),
+                    ShimmerBox(width: double.infinity, height: 14, radius: 6),
+                    SizedBox(height: 8),
+                    ShimmerBox(width: 220, height: 14, radius: 6),
                   ],
                 ),
               ),

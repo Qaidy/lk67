@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,13 +9,14 @@ import '../blocs/home/home_state.dart';
 import '../blocs/watchlist/watchlist_cubit.dart';
 import '../widgets/banner_backdrop.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/glass_icon_button.dart';
-import '../widgets/gradient_button.dart';
+import '../widgets/icon_action.dart';
 import '../widgets/lk67_wordmark.dart';
-import '../widgets/movie_horizontal_list.dart';
+import '../widgets/movie_rail.dart';
 import '../widgets/pressable.dart';
-import '../widgets/rating_badge.dart';
-import '../widgets/section_header.dart';
+import '../widgets/primary_action.dart';
+import '../widgets/programme_row.dart';
+import '../widgets/rating_mark.dart';
+import '../widgets/section_heading.dart';
 import '../widgets/shimmer_loading.dart';
 import '../widgets/watchlist_feedback.dart';
 import 'movie_detail_screen.dart';
@@ -35,42 +34,16 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _heroController = PageController();
   int _heroIndex = 0;
-  Timer? _timer;
 
   @override
-  void initState() {
-    super.initState();
-    _restartCarouselTimer();
-  }
-
-  void _restartCarouselTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (!mounted || !_heroController.hasClients) return;
-      if (!TickerMode.valuesOf(context).enabled) return;
-      if (_heroController.position.isScrollingNotifier.value) return;
-      final count = context.read<HomeCubit>().state.trending.take(6).length;
-      if (count <= 1) return;
-      _heroController.animateToPage(
-        (_heroIndex + 1) % count,
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.easeOutCubic,
-      );
-    });
+  void dispose() {
+    _heroController.dispose();
+    super.dispose();
   }
 
   void _handleHeroPageChanged(int index) {
     if (!mounted) return;
     setState(() => _heroIndex = index);
-    // Give readers a full pause after a manual swipe.
-    _restartCarouselTimer();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _heroController.dispose();
-    super.dispose();
   }
 
   void _openMovie(BuildContext context, Movie movie) {
@@ -91,7 +64,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _heroController.jumpToPage(0);
     }
     setState(() => _heroIndex = 0);
-    _restartCarouselTimer();
     context.read<HomeCubit>().switchTrendingWindow(window);
   }
 
@@ -110,8 +82,10 @@ class _HomeScreenState extends State<HomeScreen> {
             return SafeArea(
               child: EmptyState(
                 icon: Icons.wifi_off_rounded,
-                title: 'Connection lost',
-                message: state.errorMessage ?? 'We could not reach the LK67 library. Check your connection and try again.',
+                title: 'Could not reach TMDB',
+                message:
+                    state.errorMessage ??
+                    'The film programme needs a connection to load. Check your network and try again.',
                 actionLabel: 'Try again',
                 onAction: () => context.read<HomeCubit>().loadHomeData(),
               ),
@@ -119,16 +93,20 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           final featured = state.trending.take(6).toList();
+          final wide = MediaQuery.sizeOf(context).width >= 1200;
+          final gutter = wide ? AppSpacing.gutterWide : AppSpacing.gutter;
 
           return RefreshIndicator(
             color: AppColors.accent,
-            backgroundColor: AppColors.surfaceRaised,
+            backgroundColor: AppColors.surface,
             onRefresh: () => context.read<HomeCubit>().loadHomeData(),
             child: CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               slivers: [
                 SliverToBoxAdapter(
-                  child: _HeroSection(
+                  child: _FeaturedSection(
                     featured: featured,
                     controller: _heroController,
                     currentIndex: _heroIndex,
@@ -137,64 +115,58 @@ class _HomeScreenState extends State<HomeScreen> {
                     trendingWindow: state.trendingWindow,
                     onWindowChange: _changeWindow,
                     onSearchTap: widget.onSearchTap,
+                    gutter: gutter,
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1280),
+                      constraints: const BoxConstraints(
+                        maxWidth: AppSizes.maxContentWidth,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (state.genres.isNotEmpty) ...[
-                            const SizedBox(height: 26),
+                            const SizedBox(height: 28),
                             _GenreRail(
                               genres: state.genres,
+                              gutter: gutter,
                               onGenreTap: widget.onBrowseGenre,
                             ),
                           ],
-                          const SizedBox(height: 30),
-                          MovieHorizontalList(
-                            title: 'Trending Now',
-                            subtitle: state.trendingWindow == 'day'
-                                ? 'What everyone is watching today'
-                                : 'The biggest titles this week',
-                            movies: state.trending,
-                            onMovieTap: (m) => _openMovie(context, m),
-                            trailing: _WindowToggle(
-                              current: state.trendingWindow,
-                              onChanged: _changeWindow,
-                            ),
-                          ),
-                          const SizedBox(height: 34),
-                          MovieHorizontalList(
-                            title: 'Now Playing',
-                            subtitle: 'In theaters right now',
+                          const SizedBox(height: 36),
+                          MovieRail(
+                            title: 'In theatres',
+                            subtitle: 'Playing in cinemas now',
                             movies: state.nowPlaying,
                             onMovieTap: (m) => _openMovie(context, m),
+                            cardWidth: 156,
+                            titleLines: 2,
                           ),
-                          const SizedBox(height: 34),
-                          MovieHorizontalList(
-                            title: 'Popular',
-                            subtitle: 'The most talked-about films',
-                            movies: state.popular,
+                          const SizedBox(height: 40),
+                          _ProgrammeSection(
+                            title: 'Popular this week',
+                            subtitle: 'Most viewed titles on TMDB',
+                            movies: state.popular.take(6).toList(),
                             onMovieTap: (m) => _openMovie(context, m),
                           ),
-                          const SizedBox(height: 34),
-                          MovieHorizontalList(
-                            title: 'Top Rated',
-                            subtitle: 'Critically adored, endlessly rewatched',
-                            movies: state.topRated,
+                          const SizedBox(height: 40),
+                          _ChartSection(
+                            title: 'Highest rated',
+                            subtitle: 'Top scores from TMDB voters',
+                            movies: state.topRated.take(8).toList(),
                             onMovieTap: (m) => _openMovie(context, m),
                           ),
-                          const SizedBox(height: 34),
-                          MovieHorizontalList(
-                            title: 'Coming Soon',
-                            subtitle: 'On the horizon',
+                          const SizedBox(height: 40),
+                          MovieRail(
+                            title: 'Coming soon',
+                            subtitle: 'Upcoming theatrical releases',
                             movies: state.upcoming,
                             onMovieTap: (m) => _openMovie(context, m),
+                            cardWidth: 136,
                           ),
-                          const SizedBox(height: 132),
+                          const SizedBox(height: AppSpacing.bottomClearance),
                         ],
                       ),
                     ),
@@ -209,9 +181,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ─── Hero ───────────────────────────────────────────────────────────────────
+// Featured film block with a manual programme index selector.
 
-class _HeroSection extends StatelessWidget {
+class _FeaturedSection extends StatelessWidget {
   final List<Movie> featured;
   final PageController controller;
   final int currentIndex;
@@ -220,8 +192,9 @@ class _HeroSection extends StatelessWidget {
   final String trendingWindow;
   final void Function(String) onWindowChange;
   final VoidCallback? onSearchTap;
+  final double gutter;
 
-  const _HeroSection({
+  const _FeaturedSection({
     required this.featured,
     required this.controller,
     required this.currentIndex,
@@ -229,390 +202,297 @@ class _HeroSection extends StatelessWidget {
     required this.onMovieTap,
     required this.trendingWindow,
     required this.onWindowChange,
-    this.onSearchTap,
+    required this.onSearchTap,
+    required this.gutter,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (featured.isEmpty) return const SizedBox.shrink();
-
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
-    final topPad = MediaQuery.paddingOf(context).top + 54;
+    final topPad = MediaQuery.paddingOf(context).top + 52;
     final backdropH = size.width * 9 / 16;
-    // Portrait height hugs the uncropped 16:9 backdrop + copy with no dead void.
     final heroH = isLandscape
-        ? (size.height * 0.88).clamp(340.0, 520.0)
-        : (topPad + backdropH + 225.0).clamp(440.0, 600.0);
-    final hPad = size.width >= 900 ? 32.0 : 20.0;
-    final contentWidth = size.width >= 1100 ? 640.0 : double.infinity;
+        ? (size.height * 0.86).clamp(360.0, 560.0)
+        : (topPad + backdropH + 250.0).clamp(480.0, 660.0);
+    final contentWidth = size.width >= 1100 ? 620.0 : double.infinity;
     final titleSize = size.width < 360
-        ? 31.0
-        : (size.width >= 1400 ? 44.0 : 36.0);
-    final backdropSize = size.width > 1200 ? 'original' : 'w1280';
+        ? 32.0
+        : (size.width >= 1400 ? 42.0 : 38.0);
+    final backdropSize = size.width > 1200 ? 'w1280' : 'w780';
+
+    final topBar = SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 0),
+            child: Row(
+              children: [
+                const Lk67Wordmark(size: 24),
+                const Spacer(),
+                IconAction(
+                  icon: Icons.search_rounded,
+                  tooltip: 'Search movies',
+                  onArtwork: true,
+                  onPressed: onSearchTap,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (featured.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: topBar,
+      );
+    }
+
     final movie = featured[currentIndex.clamp(0, featured.length - 1)];
+    final overview = movie.overview.trim().isEmpty
+        ? 'No synopsis has been published for this film yet.'
+        : movie.overview.trim();
 
-    return SizedBox(
-      height: heroH,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: PageView.builder(
-              controller: controller,
-              physics: const BouncingScrollPhysics(),
-              itemCount: featured.length,
-              onPageChanged: onIndexChanged,
-              itemBuilder: (_, i) {
-                final slide = featured[i];
-                return GestureDetector(
-                  onTap: () => onMovieTap(slide),
-                  child: BannerBackdrop(
-                    imageUrl: EnvConfig.backdropUrl(
-                      slide.backdropPath,
-                      size: backdropSize,
-                    ),
-                    fallbackUrl: EnvConfig.posterUrl(slide.posterPath),
-                    portraitAlignment: Alignment.topCenter,
-                    landscapeAlignment: const Alignment(0.48, 0),
-                    portraitPadding: EdgeInsets.only(top: topPad),
-                    memCacheWidth: 1600,
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // Lower scrim keeps overlaid copy legible without dimming the artwork.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: isLandscape
-                      ? AppColors.heroScrim
-                      : const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Color(0xB805060B),
-                            AppColors.background,
-                          ],
-                          stops: [0.38, 0.72, 1.0],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: heroH,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: PageView.builder(
+                  controller: controller,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: featured.length,
+                  onPageChanged: onIndexChanged,
+                  itemBuilder: (_, i) {
+                    final slide = featured[i];
+                    return GestureDetector(
+                      onTap: () => onMovieTap(slide),
+                      child: BannerBackdrop(
+                        imageUrl: EnvConfig.backdropUrl(
+                          slide.backdropPath,
+                          size: backdropSize,
                         ),
+                        fallbackUrl: EnvConfig.posterUrl(slide.posterPath),
+                        portraitAlignment: Alignment.topCenter,
+                        landscapeAlignment: const Alignment(0.5, 0),
+                        portraitPadding: EdgeInsets.only(top: topPad),
+                        featherEdges: false,
+                      ),
+                    );
+                  },
                 ),
               ),
-            ),
-          ),
-          if (size.width >= 900)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        AppColors.background.withValues(alpha: 0.90),
-                        AppColors.background.withValues(alpha: 0.45),
-                        Colors.transparent,
-                      ],
-                      stops: const [0.0, 0.36, 0.72],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.9, 0.85),
-                    radius: 0.9,
-                    colors: [
-                      AppColors.accent.withValues(alpha: 0.16),
-                      Colors.transparent,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const DecoratedBox(
+                        decoration: BoxDecoration(gradient: AppColors.heroScrim),
+                      ),
+                      if (isLandscape)
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: AppColors.landscapeScrim,
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
-            ),
-          ),
-
-          // Top bar
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1280),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 0),
-                    child: Row(
-                      children: [
-                        const Lk67Wordmark(size: 21),
-                        const Spacer(),
-                        GlassIconButton(
-                          icon: Icons.search_rounded,
-                          tooltip: 'Search movies',
-                          onPressed: onSearchTap,
-                          size: AppSizes.minTouchTarget,
-                        ),
-                      ],
+              Positioned(top: 0, left: 0, right: 0, child: topBar),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 22,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppSizes.maxContentWidth,
                     ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Bottom content
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 24,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1280),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: hPad),
-                  child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: contentWidth),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: gutter),
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: contentWidth),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              const _Eyebrow(label: 'FEATURED'),
-                              const SizedBox(width: 8),
-                              RatingBadge(
-                                rating: movie.voteAverage,
-                                large: true,
+                              Row(
+                                children: [
+                                  Text(
+                                    'Featured film',
+                                    style: AppType.eyebrow.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  RatingMark(
+                                    rating: movie.voteAverage,
+                                    overlay: false,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 10),
-                              Flexible(
+                              const SizedBox(height: 10),
+                              AnimatedSwitcher(
+                                duration:
+                                    (MediaQuery.maybeDisableAnimationsOf(
+                                              context,
+                                            ) ??
+                                            false)
+                                        ? Duration.zero
+                                        : AppMotion.slow,
+                                switchInCurve: Curves.easeOutCubic,
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0, 0.05),
+                                        end: Offset.zero,
+                                      ).animate(animation),
+                                      child: child,
+                                    ),
+                                  );
+                                },
                                 child: Text(
-                                  '#${currentIndex + 1} in ${trendingWindow == 'day' ? 'today' : 'this week'}',
-                                  maxLines: 1,
+                                  movie.title,
+                                  key: ValueKey(movie.id),
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
+                                  style: AppType.display.copyWith(
+                                    fontSize: titleSize,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 320),
-                            switchInCurve: Curves.easeOutCubic,
-                            transitionBuilder: (child, animation) {
-                              final slide = Tween<Offset>(
-                                begin: const Offset(0, 0.08),
-                                end: Offset.zero,
-                              ).animate(animation);
-                              return FadeTransition(
-                                opacity: animation,
-                                child: SlideTransition(
-                                  position: slide,
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: Text(
-                              movie.title,
-                              key: ValueKey(movie.id),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: titleSize,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.0,
-                                height: 1.04,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
+                              const SizedBox(height: 10),
                               Text(
-                                movie.releaseYear,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                '${movie.releaseYear}  ·  ${_formatVotes(movie.voteCount)}',
+                                style: AppType.meta,
                               ),
-                              const _Dot(),
+                              const SizedBox(height: 8),
                               Text(
-                                _formatVotes(movie.voteCount),
-                                style: const TextStyle(
+                                overview,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.bodySmall.copyWith(
                                   color: AppColors.textSecondary,
-                                  fontSize: 12.5,
+                                  fontSize: 13.5,
                                 ),
                               ),
-                              const _Dot(),
-                              const Text(
-                                'HD',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.6,
-                                ),
+                              const SizedBox(height: 18),
+                              Row(
+                                children: [
+                                  PrimaryAction(
+                                    label: 'Open film',
+                                    onPressed: () => onMovieTap(movie),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  BlocBuilder<WatchlistCubit, List<Movie>>(
+                                    builder: (context, list) {
+                                      final saved = list.any(
+                                        (m) => m.id == movie.id,
+                                      );
+                                      return IconAction(
+                                        icon: saved
+                                            ? Icons.bookmark_rounded
+                                            : Icons.bookmark_border_rounded,
+                                        tooltip: saved
+                                            ? 'Remove from watchlist'
+                                            : 'Save to watchlist',
+                                        active: saved,
+                                        onArtwork: true,
+                                        onPressed: () =>
+                                            toggleWatchlistWithFeedback(
+                                              context,
+                                              movie,
+                                            ),
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            movie.overview.isEmpty
-                                ? 'A new story is waiting for you.'
-                                : movie.overview,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13.5,
-                              height: 1.55,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          Row(
-                            children: [
-                              GradientButton(
-                                label: 'View Details',
-                                icon: Icons.play_arrow_rounded,
-                                onPressed: () => onMovieTap(movie),
-                              ),
-                              const SizedBox(width: 10),
-                              BlocBuilder<WatchlistCubit, List<Movie>>(
-                                builder: (context, list) {
-                                  final saved = list.any(
-                                    (m) => m.id == movie.id,
-                                  );
-                                  return GlassIconButton(
-                                    icon: saved
-                                        ? Icons.bookmark_rounded
-                                        : Icons.bookmark_add_outlined,
-                                    tooltip: saved
-                                        ? 'Remove from watchlist'
-                                        : 'Save to watchlist',
-                                    active: saved,
-                                    size: AppSizes.primaryControlHeight,
-                                    onPressed: () =>
-                                        toggleWatchlistWithFeedback(
-                                          context,
-                                          movie,
-                                        ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Row(
-                            children: [
-                              _DotIndicator(
-                                count: featured.length,
-                                current: currentIndex,
-                                onSelect: (i) {
-                                  if (!controller.hasClients) return;
-                                  controller.animateToPage(
-                                    i,
-                                    duration: const Duration(milliseconds: 500),
-                                    curve: Curves.easeOutCubic,
-                                  );
-                                },
-                              ),
-                              const Spacer(),
-                              Text(
-                                '${(currentIndex + 1).toString().padLeft(2, '0')} / ${featured.length.toString().padLeft(2, '0')}',
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Trending now',
+                          style: AppType.h2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      _WindowToggle(
+                        current: trendingWindow,
+                        onChanged: onWindowChange,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _IndexSelector(
+                        count: featured.length,
+                        current: currentIndex,
+                        onSelect: (i) {
+                          if (!controller.hasClients) return;
+                          controller.animateToPage(
+                            i,
+                            duration: AppMotion.slow,
+                            curve: Curves.easeOutCubic,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Eyebrow extends StatelessWidget {
-  final String label;
-  const _Eyebrow({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.45),
-          width: 0.7,
         ),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.accentBright,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.1,
-        ),
-      ),
+      ],
     );
   }
 }
 
-class _Dot extends StatelessWidget {
-  const _Dot();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 3,
-      height: 3,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: AppColors.textDisabled,
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-}
-
-class _DotIndicator extends StatelessWidget {
+class _IndexSelector extends StatelessWidget {
   final int count;
   final int current;
-  final ValueChanged<int>? onSelect;
+  final ValueChanged<int> onSelect;
 
-  const _DotIndicator({
+  const _IndexSelector({
     required this.count,
     required this.current,
-    this.onSelect,
+    required this.onSelect,
   });
 
   @override
@@ -620,26 +500,40 @@ class _DotIndicator extends StatelessWidget {
     return Row(
       children: List.generate(count, (i) {
         final active = i == current;
-        return Semantics(
-          button: onSelect != null,
+        return Pressable(
+          onTap: () => onSelect(i),
           selected: active,
-          label: 'Slide ${i + 1} of $count',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onSelect == null ? null : () => onSelect!(i),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
-                width: active ? 22 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  gradient: active ? AppColors.accentGradient : null,
-                  color: active ? null : Colors.white.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(99),
+          semanticLabel: 'Show featured film ${i + 1} of $count',
+          focusRadius: BorderRadius.circular(AppRadii.xs),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: AppSizes.minTouchTarget,
+              minHeight: AppSizes.minTouchTarget,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  (i + 1).toString().padLeft(2, '0'),
+                  style: AppType.index.copyWith(
+                    fontSize: 16,
+                    color: active
+                        ? AppColors.textPrimary
+                        : AppColors.textSubtle,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 4),
+                AnimatedContainer(
+                  duration:
+                      (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                          ? Duration.zero
+                          : AppMotion.base,
+                  curve: Curves.easeOutCubic,
+                  height: 2,
+                  width: 18,
+                  color: active ? AppColors.accent : Colors.transparent,
+                ),
+              ],
             ),
           ),
         );
@@ -648,54 +542,118 @@ class _DotIndicator extends StatelessWidget {
   }
 }
 
-// ─── Genre rail ─────────────────────────────────────────────────────────────
+class _WindowToggle extends StatelessWidget {
+  final String current;
+  final void Function(String) onChanged;
+
+  const _WindowToggle({required this.current, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _tab(context, 'Today', 'day', 'Trending today'),
+        _tab(context, 'This week', 'week', 'Trending this week'),
+      ],
+    );
+  }
+
+  Widget _tab(
+    BuildContext context,
+    String label,
+    String value,
+    String semantic,
+  ) {
+    final selected = current == value;
+    return Pressable(
+      onTap: () => onChanged(value),
+      selected: selected,
+      semanticLabel: semantic,
+      focusRadius: BorderRadius.circular(AppRadii.xs),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: AppType.label.copyWith(
+                  fontSize: 13,
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              AnimatedContainer(
+                duration:
+                    (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                        ? Duration.zero
+                        : AppMotion.base,
+                curve: Curves.easeOutCubic,
+                height: 2,
+                width: 22,
+                color: selected ? AppColors.accent : Colors.transparent,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Genre tags.
 
 class _GenreRail extends StatelessWidget {
   final List<Genre> genres;
+  final double gutter;
   final void Function(Genre genre)? onGenreTap;
 
-  const _GenreRail({required this.genres, this.onGenreTap});
+  const _GenreRail({required this.genres, required this.gutter, this.onGenreTap});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(
-          title: 'Browse by Genre',
-          subtitle: 'Pick a mood and dive in',
+        SectionHeading(
+          title: 'Browse by genre',
+          subtitle: 'Filter Discover by genre',
+          padding: EdgeInsets.symmetric(horizontal: gutter),
         ),
         const SizedBox(height: 14),
         SizedBox(
           height: AppSizes.minTouchTarget,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: EdgeInsets.symmetric(horizontal: gutter),
             physics: const BouncingScrollPhysics(),
             itemCount: genres.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
               final genre = genres[i];
-              return Semantics(
-                button: true,
-                label: 'Browse ${genre.name} movies',
-                child: Pressable(
-                  onTap: onGenreTap == null ? null : () => onGenreTap!(genre),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                      border: Border.all(color: AppColors.hairline, width: 0.7),
-                    ),
-                    child: Text(
-                      genre.name,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+              return Pressable(
+                onTap: onGenreTap == null ? null : () => onGenreTap!(genre),
+                semanticLabel: 'Browse ${genre.name} movies',
+                focusRadius: BorderRadius.circular(AppRadii.sm),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.sm),
+                    border: Border.all(color: AppColors.outline, width: 1),
+                  ),
+                  child: Text(
+                    genre.name,
+                    style: AppType.label.copyWith(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -708,59 +666,92 @@ class _GenreRail extends StatelessWidget {
   }
 }
 
-// ─── Trending window toggle ─────────────────────────────────────────────────
+// Programme rows (poster + index).
 
-class _WindowToggle extends StatelessWidget {
-  final String current;
-  final void Function(String) onChanged;
+class _ProgrammeSection extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<Movie> movies;
+  final void Function(Movie) onMovieTap;
 
-  const _WindowToggle({required this.current, required this.onChanged});
+  const _ProgrammeSection({
+    required this.title,
+    required this.subtitle,
+    required this.movies,
+    required this.onMovieTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.hairline, width: 0.7),
-      ),
-      padding: const EdgeInsets.all(3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [_chip('Today', 'day'), _chip('Week', 'week')],
-      ),
-    );
-  }
+    if (movies.isEmpty) return const SizedBox.shrink();
 
-  Widget _chip(String label, String value) {
-    final selected = current == value;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'Trending $label',
-      child: Pressable(
-        onTap: () => onChanged(value),
-        pressedScale: 0.95,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: selected ? AppColors.accentGradient : null,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.textMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeading(title: title, subtitle: subtitle),
+        const SizedBox(height: 4),
+        for (var i = 0; i < movies.length; i++)
+          ProgrammeRow(
+            index: i,
+            movie: movies[i],
+            onTap: () => onMovieTap(movies[i]),
+            showVotes: true,
+            trailing: BlocBuilder<WatchlistCubit, List<Movie>>(
+              builder: (context, list) {
+                final saved = list.any((m) => m.id == movies[i].id);
+                return IconAction(
+                  icon: saved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  tooltip: saved
+                      ? 'Remove from watchlist'
+                      : 'Save to watchlist',
+                  active: saved,
+                  onPressed: () =>
+                      toggleWatchlistWithFeedback(context, movies[i]),
+                );
+              },
             ),
           ),
-        ),
-      ),
+      ],
+    );
+  }
+}
+
+// Numbered chart table (no posters).
+
+class _ChartSection extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<Movie> movies;
+  final void Function(Movie) onMovieTap;
+
+  const _ChartSection({
+    required this.title,
+    required this.subtitle,
+    required this.movies,
+    required this.onMovieTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (movies.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeading(title: title, subtitle: subtitle),
+        const SizedBox(height: 4),
+        for (var i = 0; i < movies.length; i++)
+          ProgrammeRow(
+            index: i,
+            movie: movies[i],
+            onTap: () => onMovieTap(movies[i]),
+            showPoster: false,
+            ratingInMeta: false,
+            showVotes: true,
+          ),
+      ],
     );
   }
 }

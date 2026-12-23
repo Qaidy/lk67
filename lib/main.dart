@@ -29,8 +29,8 @@ Future<void> main() async {
     ),
   );
 
-  // Pre-load Host Grotesk so the first frame renders with the right typeface.
-  await GoogleFonts.pendingFonts([GoogleFonts.hostGrotesk()]);
+  // Preload Inter so the first frame does not flash a fallback face.
+  await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
   await dotenv.load(fileName: '.env');
   assert(() {
     registerScreenshotExtension();

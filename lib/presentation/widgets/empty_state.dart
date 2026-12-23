@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'primary_action.dart';
 
-/// Friendly, consistent empty / error state with an accent halo.
+/// Empty, error and no-match states. Each one names the cause and offers the
+/// one action that resolves it.
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -23,69 +25,54 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 36,
-          vertical: compact ? 24 : 40,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: compact ? 72 : 88,
-              height: compact ? 72 : 88,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.accent.withValues(alpha: 0.22),
-                    AppColors.accent.withValues(alpha: 0.02),
-                  ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight = constraints.hasBoundedHeight
+            ? constraints.maxHeight
+            : 0.0;
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: compact ? 24 : 48,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 32, color: AppColors.inkMuted),
+                      SizedBox(height: compact ? 16 : 24),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: AppType.h1.copyWith(fontSize: compact ? 24 : 28),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: AppType.bodySmall.copyWith(
+                          fontSize: 16,
+                          height: 1.55,
+                        ),
+                      ),
+                      if (actionLabel != null && onAction != null) ...[
+                        const SizedBox(height: 24),
+                        PrimaryAction(label: actionLabel!, onPressed: onAction),
+                      ],
+                    ],
+                  ),
                 ),
-                border: Border.all(
-                  color: AppColors.accent.withValues(alpha: 0.18),
-                  width: 0.8,
-                ),
-              ),
-              child: Icon(
-                icon,
-                size: compact ? 30 : 36,
-                color: AppColors.accentBright,
               ),
             ),
-            SizedBox(height: compact ? 16 : 22),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 13.5,
-                height: 1.55,
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: onAction,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                label: Text(actionLabel!),
-              ),
-            ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

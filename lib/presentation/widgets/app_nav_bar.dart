@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
-import 'glass_panel.dart';
 import 'pressable.dart';
 
 class NavDestination {
@@ -16,7 +15,8 @@ class NavDestination {
   });
 }
 
-/// Floating frosted navigation bar with an electric-blue active pill.
+/// Flat bottom navigation: canvas ground, hairline top edge, ink active label
+/// marked by a 2px rule. No blur, no floating pill, no glow.
 class AppNavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
@@ -29,8 +29,8 @@ class AppNavBar extends StatelessWidget {
       label: 'Home',
     ),
     NavDestination(
-      icon: Icons.explore_outlined,
-      activeIcon: Icons.explore_rounded,
+      icon: Icons.grid_view_outlined,
+      activeIcon: Icons.grid_view_rounded,
       label: 'Discover',
     ),
     NavDestination(
@@ -54,40 +54,33 @@ class AppNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.navMaxWidth),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-            child: GlassPanel(
-              borderRadius: BorderRadius.circular(26),
-              blur: 26,
-              color: AppColors.surface.withValues(alpha: 0.86),
-              borderColor: Colors.white.withValues(alpha: 0.10),
-              padding: const EdgeInsets.all(6),
-              child: SizedBox(
-                height: 60,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < destinations.length; i++)
-                      Expanded(
-                        child: _NavItem(
-                          destination: destinations[i],
-                          selected: index == i,
-                          badgeCount: i == 3 ? watchlistCount : 0,
-                          onTap: () => onChanged(i),
-                        ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.canvas,
+        border: Border(
+          top: BorderSide(color: AppColors.hairlineSoft, width: 1),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSizes.navMaxWidth),
+            child: SizedBox(
+              height: 64,
+              child: Row(
+                children: [
+                  for (var i = 0; i < destinations.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        destination: destinations[i],
+                        selected: index == i,
+                        badgeCount: i == 3 ? watchlistCount : 0,
+                        onTap: () => onChanged(i),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -112,93 +105,92 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final semanticLabel = badgeCount > 0
         ? '${destination.label}, $badgeCount saved'
         : destination.label;
 
     return Tooltip(
       message: destination.label,
-      child: Semantics(
-        button: true,
+      child: Pressable(
+        onTap: onTap,
+        pressedScale: 0.96,
         selected: selected,
-        label: semanticLabel,
-        child: Pressable(
-          onTap: onTap,
-          pressedScale: 0.94,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
-              gradient: selected ? AppColors.accentGradient : null,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.accentFill.withValues(alpha: 0.35),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
+        semanticLabel: semanticLabel,
+        focusRadius: BorderRadius.circular(AppRadii.md),
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : AppMotion.base,
+              curve: Curves.easeOutCubic,
+              height: 2,
+              width: 28,
+              color: selected ? AppColors.ink : Colors.transparent,
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(
-                      selected ? destination.activeIcon : destination.icon,
-                      size: 21,
-                      color: selected ? Colors.white : AppColors.textMuted,
-                    ),
-                    if (badgeCount > 0)
-                      Positioned(
-                        top: -4,
-                        right: -10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4.5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? Colors.white
-                                : AppColors.accentFill,
-                            borderRadius: BorderRadius.circular(AppRadii.pill),
-                          ),
-                          child: Text(
-                            badgeCount > 99 ? '99+' : '$badgeCount',
-                            style: TextStyle(
-                              color: selected
-                                  ? AppColors.accentDeep
-                                  : Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
+                        selected
+                            ? destination.activeIcon
+                            : destination.icon,
+                        size: 22,
+                        color: selected
+                            ? AppColors.ink
+                            : AppColors.inkMuted,
+                      ),
+                      if (badgeCount > 0)
+                        Positioned(
+                          top: -5,
+                          right: -14,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.ink,
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.control,
+                              ),
+                            ),
+                            child: Text(
+                              badgeCount > 99 ? '99+' : '$badgeCount',
+                              style: const TextStyle(
+                                color: AppColors.canvas,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  destination.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: selected ? Colors.white : AppColors.textMuted,
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    letterSpacing: 0.1,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    destination.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: AppType.meta.copyWith(
+                      fontSize: 12,
+                      color: selected
+                          ? AppColors.ink
+                          : AppColors.inkMuted,
+                      fontWeight: selected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -3,11 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import 'tmdb_image.dart';
 
-/// Displays a TMDB backdrop in full 16:9 without cropping it.
-///
-/// Uses pure gradient edge fades directly to [AppColors.background] instead of
-/// `ShaderMask`/`ImageFiltered` offscreen layers, ensuring deterministic
-/// rendering across all Flutter backends without seams or clipping.
+/// Displays a TMDB backdrop. Wide frames get a full-bleed cover crop; narrow
+/// frames keep the 16:9 image uncropped and align it to the top. Scrims only;
+/// no glow, no accent tint.
 class BannerBackdrop extends StatelessWidget {
   final String imageUrl;
   final String? fallbackUrl;
@@ -41,8 +39,8 @@ class BannerBackdrop extends StatelessWidget {
       color: AppColors.background,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final hasBoundedHeight = constraints.maxHeight.isFinite &&
-              constraints.maxHeight > 0;
+          final hasBoundedHeight =
+              constraints.maxHeight.isFinite && constraints.maxHeight > 0;
           final aspect = hasBoundedHeight
               ? constraints.maxWidth / constraints.maxHeight
               : 1.0;
@@ -50,21 +48,54 @@ class BannerBackdrop extends StatelessWidget {
           final effectiveAlignment = isTallerThanBackdrop
               ? portraitAlignment
               : landscapeAlignment;
-
           final imageChild = hasPrimary
               ? TmdbImage(
                   imageUrl: primary,
                   fallbackUrl: fallback,
                   fit: BoxFit.cover,
+                  alignment: effectiveAlignment,
                   fallbackIcon: fallbackIcon,
                   memCacheWidth: memCacheWidth,
                 )
               : TmdbImage(
                   imageUrl: fallback,
-                  fit: BoxFit.contain,
+                  fit: BoxFit.cover,
+                  alignment: effectiveAlignment,
                   fallbackIcon: fallbackIcon,
                   memCacheWidth: memCacheWidth,
                 );
+
+          if (!isTallerThanBackdrop) {
+            return SizedBox.expand(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (!hasAnyImage)
+                    const ColoredBox(color: AppColors.surfaceRaised)
+                  else
+                    imageChild,
+                  if (featherEdges) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.background.withValues(alpha: 0.55),
+                            Colors.transparent,
+                            Colors.transparent,
+                            AppColors.background.withValues(alpha: 0.85),
+                            AppColors.background,
+                          ],
+                          stops: const [0.0, 0.16, 0.58, 0.9, 1.0],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }
 
           final framedImage = AspectRatio(
             aspectRatio: 16 / 9,
@@ -76,7 +107,6 @@ class BannerBackdrop extends StatelessWidget {
                 else ...[
                   imageChild,
                   if (featherEdges) ...[
-                    // Vertical fade to background (melts top & bottom cleanly).
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -93,25 +123,6 @@ class BannerBackdrop extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Subtle side vignette; stronger on left when right-aligned.
-                    if (!isTallerThanBackdrop)
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              AppColors.background,
-                              Colors.transparent,
-                              Colors.transparent,
-                              AppColors.background,
-                            ],
-                            stops: effectiveAlignment.x > 0.1
-                                ? const [0.0, 0.24, 0.86, 1.0]
-                                : const [0.0, 0.12, 0.88, 1.0],
-                          ),
-                        ),
-                      ),
                   ],
                 ],
               ],
@@ -130,30 +141,14 @@ class BannerBackdrop extends StatelessWidget {
             );
           }
 
-          return Stack(
-            fit: isTallerThanBackdrop && !hasBoundedHeight
-                ? StackFit.loose
-                : StackFit.expand,
-            children: [
-              // Ambient cinema glow behind the uncropped frame.
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: isTallerThanBackdrop
-                          ? const Alignment(0, -0.5)
-                          : const Alignment(0.35, 0),
-                      radius: 1.05,
-                      colors: [
-                        AppColors.accent.withValues(alpha: 0.12),
-                        AppColors.background,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              positioned,
-            ],
+          return SizedBox.expand(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const ColoredBox(color: AppColors.background),
+                positioned,
+              ],
+            ),
           );
         },
       ),

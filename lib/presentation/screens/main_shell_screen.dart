@@ -12,17 +12,20 @@ import 'search_screen.dart';
 import 'watchlist_screen.dart';
 
 class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key});
+  final int initialIndex;
+
+  const MainShellScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
 }
 
 class _MainShellScreenState extends State<MainShellScreen> {
-  int _index = 0;
+  late int _index = widget.initialIndex.clamp(0, 3);
 
   void _select(int index) {
     if (index == _index) return;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     setState(() => _index = index);
   }
 
@@ -37,7 +40,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      extendBody: true,
       body: IndexedStack(
         index: _index,
         children: [

@@ -3,15 +3,15 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/movie_model.dart';
-import 'movie_card.dart';
+import 'poster_tile.dart';
 
-/// Computes a grid delegate whose [mainAxisExtent] adapts to both the
-/// available width and the user's [TextScaler], preventing bottom overflow.
+/// Grid delegate that adapts column count and tile height to the viewport and
+/// the user's text scale so tiles never clip their captions.
 SliverGridDelegate movieGridDelegate(
   BuildContext context, {
   required double crossAxisExtent,
 }) {
-  const maxExtent = 180.0;
+  const maxExtent = 160.0;
   const crossSpacing = 12.0;
   final columns = math.max(
     1,
@@ -21,12 +21,13 @@ SliverGridDelegate movieGridDelegate(
       (crossAxisExtent - crossSpacing * (columns - 1)) / columns;
   final posterHeight = tileWidth * 1.5;
   final textScaler = MediaQuery.textScalerOf(context);
-  final metaHeight = textScaler.scale(42) + 16;
+  final metaHeight =
+      textScaler.scale(17.5) + textScaler.scale(17) + 14;
 
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     crossAxisSpacing: crossSpacing,
-    mainAxisSpacing: 18,
+    mainAxisSpacing: 20,
     mainAxisExtent: posterHeight + metaHeight,
   );
 }
@@ -42,7 +43,7 @@ class MovieGridSliver extends StatelessWidget {
     super.key,
     required this.movies,
     required this.onTap,
-    this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 32),
     this.badgeBuilder,
   });
 
@@ -59,7 +60,7 @@ class MovieGridSliver extends StatelessWidget {
             ),
             delegate: SliverChildBuilderDelegate((_, index) {
               final movie = movies[index];
-              return MovieCard(
+              return PosterTile(
                 movie: movie,
                 width: double.infinity,
                 onTap: () => onTap(movie),
@@ -105,7 +106,7 @@ class MovieGrid extends StatelessWidget {
           itemCount: movies.length,
           itemBuilder: (_, index) {
             final movie = movies[index];
-            return MovieCard(
+            return PosterTile(
               movie: movie,
               width: double.infinity,
               onTap: () => onTap(movie),
